@@ -1,0 +1,22 @@
+{
+  "id": "edopi-health",
+  "name": "EDOPI Health",
+  "version": "0.0.1",
+  "style": { "path": "STYLE.md", "status": "candidate" },
+  "tokens": { "path": "tokens.json", "status": "candidate" },
+  "components": "components",
+  "fonts": "fonts",
+  "assets": "assets",
+  "kit": {
+    "version": "0.1-candidate",
+    "status": "candidate",
+    "files": [
+      "components/edopi-tokens.css",
+      "components/edopi-motion-kit.js",
+      "components/adapters/paper-adapter.js",
+      "components/adapters/pixi-adapter.js",
+      "components/adapters/three-adapter.js",
+      "components/adapters/p5-adapter.js"
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+/* EDOPI Health · footage-edit tokens — v0.1 (candidate, Owner duyệt hướng tách file 24/11/2026)
+ * Chỉ engine Remotion của profile footage-edit nạp file này, SAU edopi-tokens.css.
+ * Chỉ thêm token --fe-*; không ghi đè token gốc, nên explainer và tai-kham không đổi.
+ * Contrast (WCAG) đã tính: xem ghi chú từng dòng.
+ */
+
+/* Font nhấn: Be Vietnam Pro (OFL 1.1, brand/fonts/be-vietnam-pro/OFL.txt). Chỉ 700/800, tự host. */
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src:
+    url("/brand/fonts/be-vietnam-pro/ttf/BeVietnamPro-Bold.ttf") format("truetype"),
+    url("../fonts/be-vietnam-pro/ttf/BeVietnamPro-Bold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-style: normal;
+  font-weight: 800;
+  font-display: block;
+  src:
+    url("/brand/fonts/be-vietnam-pro/ttf/BeVietnamPro-ExtraBold.ttf") format("truetype"),
+    url("../fonts/be-vietnam-pro/ttf/BeVietnamPro-ExtraBold.ttf") format("truetype");
+}
+
+:root {
+  /* Typography */
+  --fe-font-accent: "Be Vietnam Pro", "Barlow", sans-serif; /* text nhấn, thẻ số, thẻ kết; 700/800 */
+  --fe-font-body: "Barlow", sans-serif;                     /* phụ đề, lower-third, nguồn; 400/600/700 */
+  --fe-accent-size: 72px;
+  --fe-lt-name: 40px;
+  --fe-lt-role: 30px;
+  --fe-stat-size: 96px;
+
+  /* Màu lớp phủ trên footage (không nền đen đặc, không đỏ tươi) */
+  --fe-glass: rgba(15, 59, 43, 0.86);      /* từ --stage-dark; chữ trắng > 9:1 */
+  --fe-hl: #FFD27A;                        /* từ khoá: 6.9:1 trên --primary-dark, 8.8:1 trên --stage-dark */
+  --fe-mint: var(--mint);                  /* tông phụ: 8.6:1 trên --stage-dark */
+  --fe-sky-300: #8CC8F5;                   /* tông phụ: 7.0:1 trên --stage-dark */
+  --fe-lilac-300: #C9BDF5;                 /* tông phụ: 7.2:1 trên --stage-dark */
+  --fe-scrim: linear-gradient(to top, rgba(15, 40, 30, 0.6) 0%, rgba(15, 40, 30, 0) 40%);
+  --fe-text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --fe-caption-bg: rgba(15, 77, 54, 0.88); /* từ --primary-dark; chữ trắng ≥ 7:1 */
+
+  /* Khung */
+  --fe-broll-radius: 32px;
+  --fe-card-radius: 20px;
+
+  /* Motion (30fps): vào 12f, ra 8f, hoà hình 7f */
+  --fe-in: 0.4s;
+  --fe-out: 0.27s;
+  --fe-dissolve: 0.23s;
+  --fe-punch: 1.12;   /* punch-in che jump cut; cảnh báo > 1.2, chặn > 1.5 (rules.json) */
+}

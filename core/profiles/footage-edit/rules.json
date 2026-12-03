@@ -1,0 +1,17 @@
+{
+  "profile": "footage-edit",
+  "status": "approved",
+  "note": "Owner duyệt 27/11/2026 (cat-mi-han-quoc). Lớp phủ HTML/Remotion: không có đoạn giữ cuối mỗi cảnh, không bắt buộc nhiều lớp chuyển động. Luật cứng không tắt được.",
+  "lint_scene": { "disabled": ["HOLD_DURATION_CHECK", "MULTI_LAYER_CHOREOGRAPHY"] },
+  "lint_edit": {
+    "min_segment_sec": 1.0,
+    "word_boundary_tolerance_sec": 0.04,
+    "text_overlay_min_gap_sec": 5.0,
+    "text_overlay_max_chars": 32,
+    "zoom_warn": 1.2,
+    "zoom_max": 1.5,
+    "sfx_min_gap_sec": 0.8,
+    "broll_hold_min_sec": 1.0,
+    "broll_footage_gap_min_sec": 2.5
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "profile": "explainer",
+  "status": "approved",
+  "note": "Mọi luật lint_scene đều bật (luồng tai-kham).",
+  "lint_scene": { "disabled": [] }
+}
