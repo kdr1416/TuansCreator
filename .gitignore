@@ -2,7 +2,9 @@
 /*
 !/.gitignore
 !/AGENTS.md
+!/README.md
 !/CLAUDE.md
+!/GEMINI.md
 !/MIGRATION.md
 !/concepts_brief.md
 !/design_draft.md
