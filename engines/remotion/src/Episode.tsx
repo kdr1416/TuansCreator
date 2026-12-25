@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from "react";
-import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { KitStyles } from "./kit/load-kit";
+import { AbsoluteFill, continueRender, delayRender, Img, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { EDOPI, KitStyles } from "./kit/load-kit";
 import { ARoll } from "./layers/ARoll";
 import { Overlays } from "./layers/Overlays";
 import { Sfx } from "./layers/Sfx";
+import { MoodFx, moodTransform } from "./layers/Mood";
+import { footageFilter, footageTransform, MontserratFont, PunchyFx } from "./layers/Punchy";
 import { FlashLayer } from "./layers/Transitions";
-import type { Caption, EpisodeProps } from "./types";
+import { cineFilter, cineTransform, CineTop } from "./layers/Cine";
+import { footFxFilter, footFxTransform, FootFxDefs, FootFxTop } from "./layers/FootFx";
+import type { Caption, CaptionStyle, EpisodeProps, Overlay } from "./types";
 
 // Footage-edit captions (candidate, Owner 27/11): no bar, Bebas Neue Pro Bold, green words with a white
 // outline; *starred* words in the hand-written cards turn red. Same box and data attributes as the Kit
@@ -30,21 +34,51 @@ const useFont = () => {
   }, [handle]);
 };
 
-const Captions: React.FC<{ captions: Caption[] }> = ({ captions }) => {
+// Opt-in captionStyle (edit.json): bigger size and a stronger soft shadow; above the head (bottom zone under a
+// B-roll); yield to text accents (whole frames, so a card never shares the screen with one); no red under an accent.
+const SHADOW_SOFT = `${ring(5, 20)}, ${ring(3, 12)}, 0 6px 18px rgba(0, 0, 0, 0.55)`;
+// Patient lines (BN: prefix in captions): same visual style as the doctor, in separate cards only.
+// Owner 08/12/2026: remove white/amber patient style; `speaker` kept as a split marker only.
+const ICON_W = 240; // caption-anchored icon (Owner 07/12/2026: right above the caption, a bit larger than the 180px corner icon)
+const YIELD_MIN = 15; // frames: a card with less uncovered time than this is not shown at all
+const SETTLE = 8; // frames
+const Captions: React.FC<{ captions: Caption[]; overlays: Overlay[]; cs?: CaptionStyle; low?: boolean }> = ({ captions, overlays, cs = {}, low: alwaysLow }) => {
   useFont();
   const f = useCurrentFrame();
   const active = captions.find((c) => f >= c.startFrame && f <= c.endFrame);
   if (!active) return null;
+  const on = (t: Overlay["type"], at = f) =>
+    overlays.some((o) => o.type === t && at >= o.startFrame && at < o.startFrame + o.durationFrames);
+  if (cs.yieldTo) {
+    const busy = (at: number) => on("text", at);
+    if (busy(f)) return null;
+    let free = 0;
+    for (let k = active.startFrame; k <= active.endFrame; k++) free += busy(k) ? 0 : 1;
+    if (free < YIELD_MIN) return null;
+  }
+  const calm = cs.calmUnderAccent && on("text");
+  const g = Math.max(f, Math.min(active.startFrame + SETTLE, active.endFrame)); // a card that starts just before a cut takes the place it will keep
+  const low = alwaysLow || overlays.some((o) => ((o.type === "broll" && !o.box) || (o.type === "anim" && (o.scene === "breast" || o.scene === "implant") && !o.box)) && g >= o.startFrame && g < o.startFrame + o.durationFrames) || (cs.dodge && on("text")); // dodge: under a text accent the card drops to the bottom zone
+  const icons = overlays.filter((o) => o.type === "icon" && o.anchor === "caption" && o.src && f >= o.startFrame && f < o.startFrame + o.durationFrames);
   return (
     <div className="edopi-caption-bar fe-caption" data-active-claim-id={active.claimId}
       data-active-voice-cue-id={active.voiceCueId}
+      data-speaker={active.speaker ?? "doctor"}
       style={{ left: "50%", right: "auto", transform: "translateX(-50%)", width: "max-content", maxWidth: 960,
         minHeight: 0, padding: "0 12px", borderRadius: 0, background: "none", boxShadow: "none",
-        fontFamily: `"${FONT}", sans-serif`, fontWeight: 400, fontSize: 72, lineHeight: 1.04,
-        letterSpacing: "0.035em", wordSpacing: "0.08em", color: "var(--primary)", textShadow: OUTLINE }}>
+        ...(cs.top && !low ? { bottom: `calc(var(--canvas-height) - ${active.top ?? cs.top}px)` } : {}),
+        fontFamily: `"${FONT}", sans-serif`, fontWeight: 400, fontSize: cs.size ?? 72, lineHeight: 1.04,
+        letterSpacing: "0.035em", wordSpacing: "0.08em", color: "var(--primary)",
+        textShadow: cs.shadow ? SHADOW_SOFT : OUTLINE }}>
+      {icons.map((o) => {
+        // shows and leaves with its card (Owner 09/12/2026): entrance only, as long as the card allows, no exit
+        const k = f - o.startFrame, p = EDOPI.math.atFrame(k, 0, Math.min(8, Math.floor(o.durationFrames / 3)));
+        return <Img key={o.id} src={staticFile(o.src!)} style={{ position: "absolute", left: "50%", bottom: "100%", width: ICON_W, marginBottom: 8,
+          opacity: p, transform: `translateX(-50%) scale(${0.7 + 0.3 * p})`, transformOrigin: "50% 100%" }} />;
+      })}
       <div className="edopi-caption-text" style={{ textWrap: "balance" } as React.CSSProperties}>
         {active.spans
-          ? active.spans.map(([t, hot], i) => <span key={i} style={hot ? { color: RED } : undefined}>{t}</span>)
+          ? active.spans.map(([t, hot], i) => <span key={i} style={hot && !calm ? { color: RED } : undefined}>{t}</span>)
           : active.text}
       </div>
     </div>
@@ -60,15 +94,37 @@ const LANDSCAPE_VARS = {
 } as React.CSSProperties;
 
 // Layer order: footage → B-roll / accents → cut flash (opt-in) → captions; sound effects (opt-in).
-export const Episode: React.FC<EpisodeProps> = ({ segments, overlays, captions, grade, sfx }) => {
+// Punchy style: footage (mono/invert filter, punchzoom/shake move) → alert/speedlines → B-roll / accents → flash → captions.
+// Frame effects never run over B-roll (lint FX_IN_BROLL, Owner 03/12/2026); captions stay at the bottom.
+export const Episode: React.FC<EpisodeProps> = ({ segments, overlays, captions, grade, sfx, style, captionStyle, aroll, cine }) => {
+  const audioOnly = aroll === "audio";
   const { width, height } = useVideoConfig();
+  const f = useCurrentFrame();
+  const punchy = style === "footage-edit-punchy";
   return (
   <AbsoluteFill style={{ backgroundColor: "#000", fontFamily: "Barlow, sans-serif", ...(width > height ? LANDSCAPE_VARS : {}) }}>
     <KitStyles />
-    <ARoll segments={segments} grade={grade} />
-    <Overlays overlays={overlays} />
+    {punchy ? (
+      <>
+        <MontserratFont />
+        <FootFxDefs overlays={overlays} />
+        <AbsoluteFill style={{ filter: [footageFilter(overlays, f), footFxFilter(overlays, f), cineFilter(cine, overlays, f)].filter(Boolean).join(" ") || undefined, transform: [footageTransform(overlays, f), moodTransform(overlays, f), footFxTransform(overlays, f), cineTransform(cine, segments, overlays, f)].filter(Boolean).join(" ") || undefined, transformOrigin: "50% 38%" }}>
+          <ARoll segments={segments} grade={grade} audioOnly={audioOnly} overlays={overlays} />
+        </AbsoluteFill>
+        <PunchyFx overlays={overlays} />
+        <MoodFx overlays={overlays} />
+        <FootFxTop overlays={overlays} />
+        <Overlays overlays={overlays} punchy soft={cine?.rack} />
+      </>
+    ) : (
+      <>
+        <ARoll segments={segments} grade={grade} audioOnly={audioOnly} />
+        <Overlays overlays={overlays} />
+      </>
+    )}
     <FlashLayer segments={segments} />
-    <Captions captions={captions} />
+    <CineTop cine={cine} segments={segments} />
+    <Captions captions={captions} overlays={overlays} cs={captionStyle} low={audioOnly} />
     <Sfx sfx={sfx} />
   </AbsoluteFill>
   );

@@ -10,18 +10,29 @@ import argparse
 import csv
 import json
 import re
+import shutil
+import subprocess
 import sys
 import unicodedata
 from pathlib import Path
 from typing import Any
 
-from videocreator_harness.profile import load_profile_rules, read_profile
+from tools.cut_breath import load_db, quiet_at, tight
+from tools.lint_accent import check_accent_timing, check_kept_captions, check_motion_repeat
+from tools.lint_media import check_media
+from tools.lint_punchy import check_style_effects
+from tools.plan_edit import WARNING_ISSUES, plan, resolve_sfx
+from videocreator_harness.episode import file_fingerprint
+from videocreator_harness.profile import load_profile_rules, load_style_rules, read_profile, read_style
 
 ROOT = Path(__file__).resolve().parents[1]
-OVERLAY_TYPES = {"text", "icon", "lower-third", "broll", "annotation"}
+SPELLING = ROOT / "brand" / "spelling.json"  # ASR pairs (wrong → right), warn TRANSCRIPT_SPELLING
+SHOWN = 4  # warnings printed per code; the rest is in build/log/lint-edit.json
+OVERLAY_TYPES = {"text", "icon", "lower-third", "broll", "annotation", "fx", "review", "anim"}
 DEFAULTS = {"min_segment_sec": 1.0, "sfx_min_gap_sec": 0.8, "word_boundary_tolerance_sec": 0.04, "text_overlay_min_gap_sec": 5.0,
             "text_overlay_max_chars": 32, "zoom_warn": 1.2, "zoom_max": 1.5,
-            "broll_hold_min_sec": 1.0, "broll_footage_gap_min_sec": 2.5}
+            "broll_hold_min_sec": 1.0, "broll_footage_gap_min_sec": 2.5,
+            "broll_static_max_sec": 3.0, "timebase_tolerance_sec": 0.05}
 
 
 def _rows(path: Path, key: str) -> dict[str, dict[str, str]]:
@@ -42,8 +53,29 @@ def normalize(text: str) -> str:
     return " ".join(text.split())
 
 
+def _probe_audio_sec(media: Path) -> float | None:
+    """Audio stream length as played (container timestamps), or None without ffprobe/audio."""
+    if not shutil.which("ffprobe") or not media.is_file():
+        return None
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration",
+                          "-of", "csv=p=0", str(media)], capture_output=True, text=True).stdout.strip()
+    try:
+        return round(float(out), 3)
+    except ValueError:
+        return None
+
+
 def _num(value: Any) -> float | None:
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _overrides(episode_path: Path) -> list[dict]:
+    try:
+        data = json.loads(Path(episode_path).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return []
+    items = data.get("overrides", []) if isinstance(data, dict) else []
+    return [o for o in items if isinstance(o, dict)] if isinstance(items, list) else []
 
 
 def lint_edit(
@@ -62,6 +94,7 @@ def lint_edit(
     assets = _rows(Path(assets_path) if assets_path else ep_root / "source" / "assets.csv", "asset_id")
     blockers: list[dict[str, str]] = []
     warnings: list[dict[str, str]] = []
+    spelling = {normalize(k): v for k, v in (_json(SPELLING).get("pairs", {}) if SPELLING.exists() else {}).items()}
 
     def block(code: str, detail: str, file: str = "edit.json") -> None:
         blockers.append({"code": code, "file": file, "detail": detail})
@@ -77,10 +110,17 @@ def lint_edit(
     rules, rules_error = load_profile_rules(ROOT, "footage-edit")
     if rules_error:
         block("PROFILE_RULES_INVALID", rules_error, "core/profiles/footage-edit/rules.json")
-    cfg = {**DEFAULTS, **rules.get("lint_edit", {})}
+    style, style_error = read_style(episode_path)
+    style_rules = {}
+    if style and not style_error:
+        style_rules, style_error = load_style_rules(ROOT, style, "footage-edit")
+    if style_error:
+        block("INVALID_STYLE", style_error, "episode.json")
+    cfg = {**DEFAULTS, **rules.get("lint_edit", {}), **style_rules.get("lint_edit", {})}
     tol = float(cfg["word_boundary_tolerance_sec"])
 
-    result: dict[str, Any] = {"edit": str(edit_path), "profile": profile, "segments": 0, "durationSec": 0.0}
+    result: dict[str, Any] = {"edit": str(edit_path), "profile": profile, "style": style, "segments": 0,
+                              "durationSec": 0.0}
     try:
         edit = _json(edit_path)
         if not isinstance(edit, dict) or not isinstance(edit.get("segments"), list) or not edit["segments"]:
@@ -123,10 +163,36 @@ def lint_edit(
         elif zoom > cfg["zoom_warn"]:
             warn("ZOOM_LIMIT", f"{where}: zoom {zoom}× > {cfg['zoom_warn']}× (keep jump-cut cover subtle).")
 
+    audio: dict[str, list[float] | None] = {}
+
+    def played(clip_id: str) -> str | None:  # the file build_edit renders: edit.json "media" override, else assets.csv
+        return (edit.get("media") or {}).get(clip_id) or assets.get(clip_id, {}).get("asset")
+
+    def db_of(clip_id: str) -> list[float] | None:  # source loudness for CUT_TIGHT (None without media/ffmpeg)
+        if clip_id not in audio:
+            rel = played(clip_id)
+            audio[clip_id] = load_db(ep_root / rel) if rel else None
+        return audio[clip_id]
+
+    timebase_checked: set[str] = set()
+
+    def check_timebase(clip_id: str, info: dict[str, Any]) -> None:
+        """Transcript times must be in the played media's time base (ASR sample time ≠ PTS when packets drop)."""
+        rel, want = played(clip_id), _num(info.get("duration"))
+        if clip_id in timebase_checked or not rel or want is None:
+            return
+        timebase_checked.add(clip_id)
+        have = _probe_audio_sec(ep_root / rel)
+        if have is not None and abs(have - want) > cfg["timebase_tolerance_sec"]:
+            block("TRANSCRIPT_TIMEBASE", f"{clip_id}: transcript made on {want}s of audio, {rel} plays {have}s; "
+                  f"captions and cuts drift. Run tools.retime_clip --clip {clip_id} --ref <audio the transcript was made on>.")
+
     seen: set[str] = set()
     starts: dict[str, float] = {}
+    seg_src: dict[str, tuple[str, float, float]] = {}  # segment -> (clip, in, out)
     lengths: dict[str, float] = {}
     t_out = 0.0
+    flash_cuts: list[float] = []
     for index, seg in enumerate(edit["segments"]):
         sid = seg.get("id") if isinstance(seg, dict) else None
         where = f"segment {sid or index}"
@@ -145,6 +211,7 @@ def lint_edit(
         if not isinstance(info, dict):
             block("TRANSCRIPT_MISSING", f"{where}: no transcript for {clip}.")
             continue
+        check_timebase(clip, info)
         duration = _num(info.get("duration"))
         if not (0 <= t_in < t_end) or (duration is not None and t_end > duration + tol):
             block("IN_OUT_RANGE", f"{where}: {t_in}–{t_end}s outside clip {clip} (0–{duration}).")
@@ -152,12 +219,21 @@ def lint_edit(
         length = t_end - t_in
         if length < cfg["min_segment_sec"]:
             warn("MIN_SEGMENT", f"{where}: {length:.2f}s < {cfg['min_segment_sec']}s.")
+        db = db_of(clip)
         for label, t in (("in", t_in), ("out", t_end)):
             word = inside_word(clip, t)
-            if word:
+            if word and not (db and quiet_at(db, t_in, t_end, t, cfg)):  # ASR spans often include silence
                 block("WORD_BOUNDARY", f"{where}: {label}={t}s cuts word {word.get('word', '').strip()!r}.")
+        after = [w["start"] for w in words_of(clip) if w["start"] >= t_end - tol]
+        loose = tight(db, t_in, t_end, cfg, min(after) if after else None) if db else None
+        if loose:
+            warn("CUT_TIGHT", f"{where}: cut clips the voice or keeps a leftover sound; try in={loose[0]} out={loose[1]} (tools.cut_breath; move a word start/end in the transcript if ASR got it wrong).")
         spoken = " ".join(str(w.get("word", "")).strip() for w in words_of(clip)
                           if w["start"] >= t_in - tol and w["end"] <= t_end + tol)
+        for word in normalize(spoken).split():
+            if word in spelling:
+                warn("TRANSCRIPT_SPELLING", f"{where}: {word!r} → {spelling[word]!r}? (brand/spelling.json)",
+                     "source/transcript.json")
         text = seg.get("text")
         if not isinstance(text, str) or normalize(text) != normalize(spoken):
             block("TRANSCRIPT_MISMATCH", f"{where}: text must match kept words: {spoken!r}.")
@@ -173,6 +249,9 @@ def lint_edit(
             block("CLAIM_ID_TRACE", f"{where}: needs 'claimIds' or a 'noClaimReason'.")
         check_zoom(seg.get("zoom"), where)
         starts[sid], lengths[sid] = t_out, length
+        seg_src[sid] = (clip, t_in, t_end)
+        if seg.get("transIn") == "flash" and index:
+            flash_cuts.append(t_out)
         t_out += length
 
     last_text_at: float | None = None
@@ -180,7 +259,19 @@ def lint_edit(
     if not isinstance(overlays, list):
         block("EDIT_SCHEMA", "'overlays' must be a list.")
         overlays = []
-    timed, brolls = [], []
+    elif not blockers:  # the planner build_edit uses: accents with `say`, phrase cards (tools/plan_edit.py)
+        try:
+            planned = plan(edit, transcript, int(edit.get("fps", 30)))
+        except (KeyError, TypeError, ValueError) as error:
+            block("EDIT_SCHEMA", f"planner: {error}")
+        else:
+            overlays = planned["overlays"]
+            check_kept_captions(edit, planned, int(edit.get("fps", 30)), normalize, warn)
+            if isinstance(edit.get("sfx"), list):
+                edit = {**edit, "sfx": resolve_sfx(edit, overlays, int(edit.get("fps", 30)))}
+            for code, detail in planned["issues"]:
+                (warn if code in WARNING_ISSUES else block)(code, detail)
+    timed, brolls, spans = [], [], []
     for index, ov in enumerate(overlays):
         oid = ov.get("id", index) if isinstance(ov, dict) else index
         where = f"overlay {oid}"
@@ -188,7 +279,8 @@ def lint_edit(
             block("EDIT_SCHEMA", f"{where}: needs a known type and an existing 'segment'.")
             continue
         o_start, o_end = _num(ov.get("start")), _num(ov.get("end"))
-        if o_start is None or o_end is None or not (0 <= o_start < o_end <= lengths[ov["segment"]] + tol):
+        room = t_out - starts[ov["segment"]] if ov["type"] in ("text", "anim") else lengths[ov["segment"]]  # accents and live scenes may run past the cut
+        if o_start is None or o_end is None or not (0 <= o_start < o_end <= room + tol) or o_start > lengths[ov["segment"]]:
             block("OVERLAY_RANGE", f"{where}: start/end must fit inside segment {ov['segment']}.")
             continue
         if ov["type"] in ("broll", "icon") and ov.get("assetId"):
@@ -197,16 +289,39 @@ def lint_edit(
             block("EDIT_SCHEMA", f"{where}: B-roll needs an 'assetId'.")
         if ov["type"] == "broll":
             check_zoom(ov.get("zoom"), where)
-        if ov["type"] in ("text", "lower-third"):
+        if ov["type"] == "anim":  # live scene (anim/Anim.tsx): key times are seconds on the segment, inside the overlay
+            keys = ov.get("keys")
+            if ov.get("scene") not in ("eyes", "breast", "implant", "torso", "pectus") or not isinstance(keys, list) or not all(
+                    isinstance(k, dict) and _num(k.get("t")) is not None and o_start - tol <= k["t"] <= o_end + tol for k in keys):
+                block("EDIT_SCHEMA", f"{where}: anim needs scene \"eyes\"/\"breast\" and keys with 't' inside start–end.")
+        if ov["type"] in ("text", "lower-third", "review"):
             label = ov.get("text")
             if not isinstance(label, str) or not label.strip():
                 block("EDIT_SCHEMA", f"{where}: needs 'text'.")
             elif len(label) > cfg["text_overlay_max_chars"]:
                 warn("TEXT_OVERLAY_LENGTH", f"{where}: {len(label)} chars > {cfg['text_overlay_max_chars']}.")
+        spans.append((starts[ov["segment"]] + o_start, starts[ov["segment"]] + o_end, where, ov))
         if ov["type"] == "text":
             timed.append((starts[ov["segment"]] + o_start, where, ov.get("id"), ov.get("pairWith")))
         if ov["type"] == "broll":
             brolls.append((starts[ov["segment"]] + o_start, starts[ov["segment"]] + o_end, where, ov))
+    approved = {str(o.get("rule", "")).rsplit(":", 1)[-1] for o in _overrides(episode_path)
+                if str(o.get("rule", "")).startswith(f"brand:styles/{style}:") and o.get("reason") and o.get("approved_by")}
+    check_style_effects(spans, flash_cuts, frozenset(style_rules.get("effects", [])), block, warn,
+                        float(cfg.get("fx_broll_gap_min_sec", 1.5)),
+                        frozenset(style_rules.get("opt_in", [])) - approved)
+    accents = []  # Owner 06/12/2026: accents follow the speech (tools/lint_accent.py)
+    for _, _, where, ov in spans:
+        if ov["type"] == "text" and isinstance(ov.get("text"), str):
+            clip, t_in, t_end = seg_src[ov["segment"]]
+            words = [(tok, w["start"] - t_in, w["end"] - t_in) for w in words_of(clip)
+                     if w["start"] >= t_in - tol and w["end"] <= t_end + tol for tok in normalize(str(w.get("word", ""))).split()]
+            accents.append((where, ov, words))
+    caption_style = edit.get("captionStyle")
+    check_accent_timing(accents, normalize, float(cfg.get("text_speech_lead_max_sec", 0.8)),
+                        isinstance(caption_style, dict) and bool(caption_style.get("yieldTo")), warn)
+    if style_rules.get("effects"):
+        check_motion_repeat([(a, w, ov) for a, _, w, ov in spans if ov["type"] == "text"], warn)
     text_ids = {oid for _, _, oid, _ in timed}
     last_id = None
     for at, where, oid, pair in sorted(timed, key=lambda t: t[0]):
@@ -217,7 +332,7 @@ def lint_edit(
             warn("TEXT_OVERLAY_DENSITY", f"{where}: {at - last_text_at:.1f}s after the previous accent (< {cfg['text_overlay_min_gap_sec']}s).")
         last_text_at, last_id = at, oid
 
-    # Owner 27/11 (cat-mi-han-quoc r10): B-roll runs hold their last frame before footage returns,
+    # Owner 27/11: B-roll runs hold their last frame before footage returns,
     # and two runs with only a sliver of footage between them are joined instead.
     runs: list[list] = []
     for item in sorted(brolls, key=lambda b: b[0]):
@@ -225,6 +340,16 @@ def lint_edit(
             runs[-1].append(item)
         else:
             runs.append([item])
+    for run in runs:  # Owner 03/12/2026: a self-made drawing builds up on keywords, not one still
+        ids = [str(ov.get("assetId")) for _, _, _, ov in run]
+        parents = {(assets.get(a) or {}).get("parent_asset_id", "").strip() for a in ids} - {""}
+        for a0, a1, w, ov in run:
+            row = assets.get(str(ov.get("assetId"))) or {}
+            still = row.get("license") == "self-made" and Path(row.get("asset", "")).suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")
+            if still and not row.get("parent_asset_id", "").strip() and row.get("asset_id") not in parents \
+                    and a1 - a0 > cfg["broll_static_max_sec"] + 1e-6:
+                warn("BROLL_STATIC", f"{w}: drawing {ov.get('assetId')} stays one still for {a1 - a0:.1f}s; "
+                                     "reveal its parts on keywords (tools.illustration_steps).")
     for run, after in zip(runs, runs[1:] + [None]):
         end, where, last = run[-1][1], run[-1][2], run[-1][3]
         if end >= t_out - tol:
@@ -236,6 +361,11 @@ def lint_edit(
         if hold is None or hold < cfg["broll_hold_min_sec"] - 1e-6:
             warn("BROLL_HOLD", f"{where}: hold the last B-roll frame >= {cfg['broll_hold_min_sec']}s before the footage returns "
                                "(hold clip with parent_asset_id, or 'holdSec').")
+        # Owner 03/12/2026: a sliver of footage between B-roll and a cut is busy; run the B-roll to the cut.
+        cut = min((c for c in starts.values() if c > end + tol), default=None)
+        if cut is not None and cut - end < cfg["broll_footage_gap_min_sec"] - 1e-6:
+            warn("BROLL_CUT_GAP", f"{where}: only {cut - end:.1f}s of footage before the cut at {cut:.2f}s; "
+                                  "end the B-roll at the cut.")
         if after is not None and after[0][0] - end < cfg["broll_footage_gap_min_sec"] - 1e-6:
             warn("BROLL_GAP", f"{after[0][2]}: only {after[0][0] - end:.1f}s of footage after the previous B-roll "
                               f"(< {cfg['broll_footage_gap_min_sec']}s); join the two B-rolls.")
@@ -268,6 +398,8 @@ def lint_edit(
         if b - a < cfg["sfx_min_gap_sec"] - 1e-6:
             block("SFX_GAP", f"{where}: {b - a:.2f}s after the previous sound effect (< {cfg['sfx_min_gap_sec']}s).")
 
+    if not blockers and shutil.which("ffmpeg"):  # reads the media files: last, once the edit itself holds
+        check_media(ep_root, edit, played, [(a0, a1) for a0, a1, _, _ in brolls], cfg, warn)
     result["segments"] = len(starts)
     result["durationSec"] = round(t_out, 3)
     return _finish(result, blockers, warnings)
@@ -278,6 +410,13 @@ def _finish(result: dict[str, Any], blockers: list, warnings: list) -> dict[str,
     result["blockers"] = blockers
     result["warnings"] = warnings
     return result
+
+
+def save_log(edit: Path, result: dict[str, Any]) -> None:
+    """harness.context and tools.edit read the last lint of the live edit."""
+    log = edit.parent / "build" / "log" / "lint-edit.json"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(json.dumps({"editSha256": file_fingerprint(edit), **result}, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -295,13 +434,22 @@ def main(argv: list[str] | None = None) -> int:
     edit = args.edit or ROOT / "episodes" / args.episode / "edit.json"
     result = lint_edit(edit, episode_id=args.episode, episode_path=args.episode_json,
                        claims_path=args.claims, assets_path=args.assets, strict=args.strict)
+    if args.edit is None and edit.is_file():
+        save_log(edit, result)
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
         print(f"Edit Lint [{result['status'].upper()}]: {result['segments']} segments, {result['durationSec']}s")
-        for kind in ("blockers", "warnings"):
-            for item in result[kind]:
-                print(f"  [{kind[:-1].upper()}] {item['code']}: {item['detail']}")
+        for item in result["blockers"]:
+            print(f"  [BLOCKER] {item['code']}: {item['detail']}")
+        seen: dict[str, int] = {}
+        for item in result["warnings"]:
+            seen[item["code"]] = seen.get(item["code"], 0) + 1
+            if args.edit or seen[item["code"]] <= SHOWN:
+                print(f"  [WARNING] {item['code']}: {item['detail']}")
+        more = [f"{code} +{n - SHOWN}" for code, n in seen.items() if n > SHOWN]
+        if more and not args.edit:
+            print(f"  … {', '.join(more)}: build/log/lint-edit.json")
     return 2 if result["status"] == "blocked" else 0
 
 

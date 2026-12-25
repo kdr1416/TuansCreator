@@ -21,13 +21,15 @@ Dựng theo lô 3–6 cảnh/đoạn đã qua G2, tự kiểm, rồi giao ảnh 
 
 ## footage-edit: lớp phủ trên edit.json
 
-1. Dựng thô: bỏ từ đệm, đoạn ≥ ~1 s, J/L cut; `python -B -m tools.lint_edit --episode <id>` tới khi hết lỗi chặn.
-2. `overlays`, `captions`, `sfx` trong `edit.json` theo style footage-edit (chữ nhấn ~1 lần/5–8 s, lower-third lần đầu, B-roll giữ khung cuối ≥ 1 s). Lớp phủ tránh mặt/miệng; phóng ≤ 1.2× để che jump cut.
-3. `python -B -m tools.build_edit --episode <id>`; trong `engines/remotion`: `npm run sync -- --episode <id>`, ảnh tĩnh bằng `npx remotion still`.
+Luật ở `brand/rules/` ([cut-audio](../../../brand/rules/cut-audio.md), [captions](../../../brand/rules/captions.md), [accents](../../../brand/rules/accents.md), [broll](../../../brand/rules/broll.md), [sfx](../../../brand/rules/sfx.md)). Motion chữ nhấn punchy: [`references/text-emphasis-motion.md`](references/text-emphasis-motion.md) (chỉ đọc khi dựng/sửa chữ nhấn).
+
+1. Dựng thô theo cut-audio; `python -B -m tools.lint_edit --episode <id>` tới khi hết lỗi chặn.
+2. `overlays`, `captions`, `sfx` trong `edit.json`. Chữ nhấn khai báo `say`, SFX gắn `on: <overlay>`; bộ xếp `tools/plan_edit.py` tự tính mốc, lint báo đúng điều sẽ render. Tập có `"style"` thì theo thêm style đó.
+3. Xem và sửa theo id, không đọc hay viết lại cả file: `python -B -m tools.edit --episode <id> show [ID …]` và `… apply --sheet` (JSON qua stdin, mẫu ở `tools/edit.py`): lint, ghi, build, ảnh ba khung của mục vừa đổi. Chỉ build: `python -B -m tools.build_edit --episode <id>`. `edit.json` là bản duy nhất ở gốc tập; bản cũ vào `build/history/`.
 
 ## SFX (cả hai profile)
 
-1. Dò khung chạm: script `sfx_probe.py` của tập (mẫu ở `episodes/dj-suy-gian-tinh-mach/review/kit-v01-trials/`) → danh sách ứng viên.
+1. explainer: dò khung chạm bằng script `sfx_probe.py` của tập → danh sách ứng viên. footage-edit: cue gắn `on` theo overlay, không cần dò.
 2. Lập `sfx_plan.py`: mỗi cue `(cảnh, khung, SFX, mức, ghi chú)`; lọc theo `EX-AUD-2`, mật độ pop và mức theo `EX-AUD-3`, `EX-AUD-4` (footage-edit theo style của nó).
 3. Ghi `build/sfx.json`, `review/SFX-LIST.md`. Đổi timing cảnh nào → dò lại cảnh đó.
 

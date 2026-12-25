@@ -11,14 +11,12 @@ Owner duyệt trên một file MP4 thật, có đủ giọng, phụ đề và SF
 
 | explainer | footage-edit |
 | --- | --- |
-| `python -B -m tools.render_scenes --episode <id> --out episodes/<id>/output/render-draft.mp4`, rồi trộn SFX theo `build/sfx.json` | Trong `engines/remotion`: `npm run sync -- --episode <id>`, `npx remotion render src/index.ts Episode ../../episodes/<id>/output/render-draft.mp4 --props=../../episodes/<id>/build/props.json` |
-
-Master explainer: `python -B -m tools.master_audio --in <render.mp4> --sfx <mix.wav> --out <final.mp4>`; footage-edit theo `master` ở PROFILE. Giữ nháp trước trong `build/`.
+| `python -B -m tools.render_scenes --episode <id> --out episodes/<id>/output/render-draft.mp4`, trộn SFX theo `build/sfx.json`, rồi `python -B -m tools.master_audio --in <render.mp4> --sfx <mix.wav> --out <final.mp4>`. Giữ nháp trước trong `build/` | `python -B -m tools.render_edit --episode <id> [--out output/draft-g4.mp4] [--sfx-trim <dB>]`: render, master −12 LUFS, `check_render`. Nháp trước tự chuyển vào `build/history/`, log ở `build/log/`. Chạy nền (khoảng 15–20 phút) |
 
 ## 2. Tự kiểm file
 
-- `ffprobe -v error -count_frames -show_streams -show_format -of json <mp4>`: H.264 + AAC, 1080×1920, 30 fps, số khung = tổng khung của timeline, thời lượng hình = tiếng.
-- `*.render-log.json`: lỗi trang và request ngoài = 0.
+- footage-edit: `check_render` báo `ok` (so từng khung với nguồn; `--sheet` ghép ảnh tổng), `python -B -m tools.listen_cuts --episode <id>` và nghe lại chỗ nó báo `LOST`/`UNSURE`.
+- explainer: `ffprobe -v error -count_frames -show_streams -show_format -of json <mp4>`: H.264 + AAC, 1080×1920, 30 fps, số khung = tổng khung của timeline, thời lượng hình = tiếng; `*.render-log.json`: lỗi trang và request ngoài = 0.
 - Ảnh tổng một khung mỗi cảnh; nghe đầu, cuối, mọi chỗ có số và mọi điểm nối cảnh (âm lấn, thừa, cụt).
 
 ## 3. Tự chấm
@@ -31,10 +29,10 @@ Master explainer: `python -B -m tools.master_audio --in <render.mp4> --sfx <mix.
 | Giọng, SFX, đồng bộ | 15% | Lời rõ, SFX không chói, cue khớp |
 | Ổn định | 10% | Không frame lỗi, thiếu font hay media |
 
-Mốc gửi: ≥ 80/100 và không lỗi chặn. Lỗi chặn: sai dữ kiện, mất hoặc lệch lời, chữ không đọc được, tư liệu chưa đủ quyền. Kiểm hồ sơ: claim và asset xuất hiện có trong `claims.csv`/`assets.csv`; điểm chưa duyệt nằm trong danh sách treo. Ghi `review/qa.md`: revision, file, điểm, lỗi đã sửa.
+Mốc gửi: ≥ 80/100 và không lỗi chặn. Lỗi chặn: sai dữ kiện, mất hoặc lệch lời, chữ không đọc được, tư liệu chưa đủ quyền. Kiểm hồ sơ: claim và asset xuất hiện có trong `claims.csv`/`assets.csv`; điểm chưa duyệt nằm trong danh sách treo. Ghi `review/qa.md`: revision, file, điểm, lỗi đã sửa, kèm lệnh và kết quả của mỗi điều nói là "đã kiểm".
 
 ## 4. Gửi và sửa
 
-Gửi Owner: đường dẫn MP4, thời lượng, điểm tự chấm, thay đổi so với nháp trước, danh sách treo. Góp ý của Owner ghi theo `cảnh hoặc timecode · lỗi · cách sửa · kiểm lại bằng gì`; sửa ở skill sở hữu (build, voice, look), render lại, chỉ gửi phần thay đổi. Owner duyệt → ghi mục G4 (`qa-artifact` nếu harness cần). Bài học lặp lại được → đề xuất vào style.
+Gửi Owner: đường dẫn MP4, thời lượng, điểm tự chấm, thay đổi so với nháp trước, danh sách treo. Góp ý của Owner ghi theo `cảnh hoặc timecode · lỗi · cách sửa · kiểm lại bằng gì`; sửa ở skill sở hữu (build, voice, look), kiểm bằng ảnh tĩnh hoặc đoạn ngắn quanh chỗ sửa, chỉ gửi phần thay đổi; render lại cả video khi Owner yêu cầu. Owner duyệt → ghi mục G4 (`qa-artifact` nếu harness cần). Bài học lặp lại được → đề xuất vào style.
 
 Sau G4 → [video-release](../video-release/SKILL.md).

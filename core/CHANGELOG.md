@@ -1,5 +1,15 @@
 # Changelog · Core
 
+## Chưa phát hành (25/12/2026) — chặn lỗi lặp lại, giữ ngữ cảnh, dọn thư mục
+
+- Tool mới: `render_edit`, `check_render`, `listen_cuts`, `frame_kit`; lint `SOURCE_CUT`, `INBOX_UNUSED`, `VOICE_LEVEL`.
+- `harness.context` in bản tóm tắt (bản đầy đủ: `--json`), hook tự chạy sau khi nén ngữ cảnh; mỗi cổng một phiên.
+- Harness đọc `brand/` thay cho `rules/` (đăng ký cũ ghi `rules/` vẫn đọc được). Thư mục gốc không dùng nằm ở `_archive/`.
+- `clean_episode`: liệt kê rồi xoá nháp cũ, bundle, file tạm Remotion sau khi duyệt bản cuối; `render_edit` chỉ giữ một nháp liền trước.
+- Tool mới: `edit` (sửa `edit.json` bằng lệnh), `still_sheet` (ảnh kiểm từ một bundle), `run_tests` (chỉ test liên quan), `session_cost` (quota theo tập), `edit_fields` (sinh `docs/edit-fields.md` từ code).
+- `rules/workflow.md` có bảng "Đọc theo cổng"; `harness.context` in đúng file cần đọc của cổng kế. Mỗi quy tắc còn một nơi.
+- File tạm của agent vào `build/tmp/`, `clean_episode` dọn cả thư mục này. Tài liệu tháng 11 và ghi chú tham khảo chuyển sang `_archive/`.
+
 ## Chưa phát hành (29/11/2026) — workflow 0.2, skill theo việc
 
 - `rules/workflow.md` 0.2: Vòng B thay bằng 4 cổng Owner + phát hành (G1 kịch bản, G2 hướng hình + âm, G3 khung theo lô 3–6 cảnh, G4 bản nháp). Bác sĩ/pháp lý gom vào danh sách treo, chỉ chặn phát hành (hình giải phẫu, bản đồ duyệt trước G3). Ánh xạ cổng sang action harness hiện có; không đổi code harness.

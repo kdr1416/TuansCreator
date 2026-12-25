@@ -1,7 +1,7 @@
 {
   "id": "edopi-health",
   "name": "EDOPI Health",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "style": { "path": "STYLE.md", "status": "candidate" },
   "tokens": { "path": "tokens.json", "status": "candidate" },
   "components": "components",

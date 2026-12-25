@@ -16,7 +16,7 @@ Khung chung: [WORKFLOW.md](../../WORKFLOW.md) · style: [`brand/styles/explainer
 
 ## Nhịp duyệt và dựng
 
-Rút từ tập `dj-suy-gian-tinh-mach` (VI, EN), Owner 27–29/11/2026. Luật hình ở [style explainer](../../../brand/styles/explainer.md); mục này chỉ nói cách làm.
+Rút từ một tập hai bản VI, EN, Owner 27–29/11/2026. Luật hình ở [style explainer](../../../brand/styles/explainer.md); mục này chỉ nói cách làm.
 
 - **Cổng:** G1 kịch bản → G2 frame tĩnh cảnh khó (P1…Pn, gửi cùng lúc) + giọng → G3 khung theo lô 3–6 cảnh → G4 bản nháp ([workflow](../../rules/workflow.md)). Chốt ngôn ngữ hình (`EX-VIS-1`), hình giải phẫu và bản đồ với bác sĩ trước khi làm chuyển động.
 - **Dựng (G3):** không dừng giữa các cảnh trong lô; giao ảnh tổng của lô. Mỗi cảnh xem khoảng 3 khung nhỏ; khung giữ = khung cuối kiểm bằng so điểm ảnh, không xem bằng mắt.

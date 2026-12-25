@@ -33,8 +33,8 @@ revision, scene ID, digest of the reviewed scene fields, owner role, date
 and a local evidence reference together. An edited scene requires a
 matching decision even if the script revision label stays the same.
 
-The registration points to `rules/STYLE.md`, `rules/tokens.json` and the
-component directory. List each component file explicitly in `rules.files`.
+The registration points to `brand/STYLE.md`, `brand/tokens.json` and
+`brand/components` (older ones say `rules/`, read as `brand/`). List each component file explicitly in `rules.files`.
 A candidate has no approval fingerprint and produces a warning. An approved
 rule carries its lowercase SHA-256 in `sha256` and the actions in `actions`
 that depend on it. The CLI compares the observed digest and reports it.

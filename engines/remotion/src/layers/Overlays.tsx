@@ -1,7 +1,13 @@
+import { rackFade } from "./Cine";
+import { Anim } from "../anim/Anim";
 import React from "react";
 import { AbsoluteFill, Img, OffthreadVideo, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+
 import { EDOPI } from "../kit/load-kit";
 import type { Overlay } from "../types";
+import { CountUpAccent, HighlightAccent, ReviewCard } from "./Mood";
+import { BlurFill, BurstAccent, FloatProduct, PunchyLine, SparkleAccent, SpamAccent } from "./Punchy";
+import { MeaningAccent } from "./Meaning";
 
 const VIDEO = /\.(mp4|mov|webm|m4v)$/i;
 
@@ -37,6 +43,9 @@ const SPLIT: React.CSSProperties = { position: "absolute", left: 0, right: 0, to
 
 const BRoll: React.FC<{ ov: Overlay }> = ({ ov }) => {
   const f = useCurrentFrame();
+  // footage-edit-punchy (build_edit allows these only when the episode style enables them)
+  if (ov.enter === "float" && ov.src) return <FloatProduct src={ov.src} dur={ov.durationFrames} />;
+  if (ov.fill === "blur" && ov.src) return <BlurFill src={ov.src} startFrom={ov.startFrom} />;
   const opacity = (ov.fadeIn ? EDOPI.math.atFrame(f, 0, BROLL_FADE) : 1)
     * (ov.fadeOut ? 1 - EDOPI.math.atFrame(f, ov.durationFrames - BROLL_FADE, ov.durationFrames) : 1);
   const style: React.CSSProperties = { width: "100%", height: "100%", objectFit: "cover", transform: `scale(${ov.zoom ?? 1})`,
@@ -48,6 +57,15 @@ const BRoll: React.FC<{ ov: Overlay }> = ({ ov }) => {
       {ov.src && !VIDEO.test(ov.src) ? <Img src={staticFile(ov.src)} style={style} /> : null}
     </>
   );
+  if (ov.box) {  // inset card over the footage: white rim, rounded, soft shadow; the image fills the card
+    const [x, y, w, h] = ov.box;
+    return (
+      <AbsoluteFill style={{ opacity, ...useEnter(ov.enter) }}>
+        <div style={{ position: "absolute", left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, borderRadius: 32,
+          overflow: "hidden", border: "6px solid #FFFFFF", boxShadow: "0 10px 30px rgba(0,0,0,0.35)", backgroundColor: "#F1F8F4" }}>{media}</div>
+      </AbsoluteFill>
+    );
+  }
   if (ov.enter === "split") {
     return (
       <AbsoluteFill style={{ opacity }}>
@@ -300,14 +318,47 @@ const Annotation: React.FC<{ ov: Overlay }> = ({ ov }) => {
   );
 };
 
-export const Overlays: React.FC<{ overlays: Overlay[] }> = ({ overlays }) => (
+// footage-edit-punchy accents: Montserrat Black, whole-phrase pop / drop / reveal / stamp / snap (PunchyLine, split "word" opt-in),
+// sparkle / burst / spam, mark badge.
+// Other motions (slam, mask, …) keep the base accent.
+const PunchyText: React.FC<{ ov: Overlay }> = ({ ov }) => {
+  const text = ov.text ?? "", dur = ov.durationFrames;
+  if (ov.motion === "sparkle") return <SparkleAccent text={text} dur={dur} />;
+  if (ov.motion === "burst") return <BurstAccent text={text} dur={dur} />;
+  if (ov.motion === "spam") return <SpamAccent text={text} dur={dur} />;
+  if (ov.motion === "highlight") return <HighlightAccent text={text} dur={dur} at={ov.beats?.length ? ov.beats[ov.beats.length - 1] : 8} size={ov.size} />;
+  if (ov.motion === "stone" || ov.motion === "warp" || ov.motion === "press" || ov.motion === "swell")
+    return <MeaningAccent motion={ov.motion} text={text} dur={dur} wordAt={ov.wordAt ?? [0]} size={ov.size} />;
+  if (ov.motion === "countup") return <CountUpAccent value={parseFloat(text.replace(",", "."))} suffix={text.replace(/^[\d.,]+/, "")} label={ov.lead ?? ""} dur={dur} />;
+  if (!ov.motion || ov.motion === "pop" || ov.motion === "drop" || ov.motion === "reveal" || ov.motion === "stamp" || ov.motion === "snap")
+    return <PunchyLine motion={ov.motion ?? "pop"} text={text} dur={dur} size={ov.size} lead={ov.lead} hotAt={ov.hotAt} beats={ov.beats} leadAt={ov.leadAt} split={ov.split} oneLine={ov.oneLine} list={ov.list}
+      mark={ov.mark === "warn" ? undefined : ov.mark} warn={ov.mark === "warn"} />;
+  return <TextAccent ov={ov} />;
+};
+
+// props.cine.rack: full-frame B-roll fades in and out over the defocused footage (Cine.tsx)
+const SoftIn: React.FC<{ ov: Overlay; all: Overlay[]; soft?: boolean; children: React.ReactNode }> = ({ ov, all, soft, children }) => {
+  const f = useCurrentFrame();
+  return soft && !ov.box ? <AbsoluteFill style={{ opacity: rackFade(ov, f, all) }}>{children}</AbsoluteFill> : <>{children}</>;
+};
+
+const ACCENT_TOP = 260; // default top of the accent block (TopThird in Punchy.tsx); edit.json "top" moves it off a head or a label
+
+// "fx" overlays are not drawn here: Episode applies them to the footage layer (PunchyFx).
+// B-roll paints first so text, lower-thirds and marks stay on top whatever the overlay order in edit.json.
+export const Overlays: React.FC<{ overlays: Overlay[]; punchy?: boolean; soft?: boolean }> = ({ overlays, punchy, soft }) => (
   <>
-    {overlays.map((ov) => (
+    {[...overlays.filter((ov) => ov.type === "anim" || ov.type === "broll"), ...overlays.filter((ov) => !["anim", "broll", "fx"].includes(ov.type))].map((ov) => (
       <Sequence key={ov.id} from={ov.startFrame} durationInFrames={Math.max(1, ov.durationFrames)} name={ov.id}>
-        {ov.type === "broll" ? <BRoll ov={ov} /> : null}
-        {ov.type === "text" ? <TextAccent ov={ov} /> : null}
+        {ov.type === "anim" || ov.type === "broll" ? <SoftIn ov={ov} all={overlays} soft={soft}>{ov.type === "anim" ? <Anim ov={ov} /> : <BRoll ov={ov} />}</SoftIn> : null}
+        {ov.type === "text" ? (
+          <AbsoluteFill style={ov.top !== undefined ? { transform: `translateY(${ov.top - ACCENT_TOP}px)` } : undefined}>
+            {punchy ? <PunchyText ov={ov} /> : <TextAccent ov={ov} />}
+          </AbsoluteFill>
+        ) : null}
+        {ov.type === "review" ? <ReviewCard quote={ov.text ?? ""} name={ov.name ?? ""} dur={ov.durationFrames} /> : null}
         {ov.type === "lower-third" ? <LowerThird ov={ov} /> : null}
-        {ov.type === "icon" ? <Icon ov={ov} /> : null}
+        {ov.type === "icon" && ov.anchor !== "caption" ? <Icon ov={ov} /> : null}
         {ov.type === "annotation" ? <Annotation ov={ov} /> : null}
       </Sequence>
     ))}

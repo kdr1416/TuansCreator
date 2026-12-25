@@ -46,6 +46,7 @@ class Episode:
     qualifying_engine_failure: bool = False
     rules: tuple[Rule, ...] = ()
     component_root: str | None = None
+    edit: dict = field(default_factory=dict)  # footage-edit: edit.json, {} before the paper edit
     script_decision: dict = field(default_factory=dict)
     voice_decision: dict = field(default_factory=dict)
     authorizations: tuple = ()
@@ -118,7 +119,22 @@ def index_rows(rows, key, source, errors):
     return indexed
 
 
+def read_edit(path):
+    """edit.json, or {} when it is missing or unreadable (footage_timing_checks reports that)."""
+    try:
+        return read_object(path)
+    except (OSError, ValueError):
+        return {}
+
+
+def edit_ids(edit):
+    """Ids of segments and overlays: footage-edit claims and assets point at these instead of scenes."""
+    rows = [row for key in ("segments", "overlays") if isinstance(edit.get(key), list) for row in edit[key]]
+    return {row["id"] for row in rows if isinstance(row, dict) and isinstance(row.get("id"), str)}
+
+
 def check_references(episode, errors):
+    known = episode.scenes.keys() | edit_ids(episode.edit)
     for name in ("claims", "assets"):
         index = getattr(episode, name)
         key = f"{name[:-1]}_ids"
@@ -134,7 +150,7 @@ def check_references(episode, errors):
                     errors.append(Diagnostic("conflicting_reference", episode.sources[name], f"{identity} does not include {scene_id}."))
         for identity, row in index.items():
             for scene_id in row["scene_ids"].split():
-                if scene_id not in episode.scenes:
+                if scene_id not in known:
                     errors.append(Diagnostic("unknown_reference", episode.sources[name], f"{identity} → {scene_id}."))
     for key in ("parent_asset_id", "fallback_id"):
         for identity, row in episode.assets.items():
@@ -155,12 +171,14 @@ def load_rules(root, configuration, source, errors):
     if not isinstance(configuration, dict):
         errors.append(Diagnostic("invalid_rules", source, "Expected a rules object."))
         return None, ()
-    component_root = configuration.get("component_root")
-    if component_root != "rules/components":
-        errors.append(Diagnostic("invalid_rules", source, "Expected component_root rules/components."))
+    # registrations made before 25/12/2026 name rules/, which was a copy of brand/
+    component_root = re.sub(r"^rules/", "brand/", str(configuration.get("component_root")))
+    if component_root != "brand/components":
+        errors.append(Diagnostic("invalid_rules", source, "Expected component_root brand/components."))
     entries = index_rows(configuration.get("files"), "path", source, errors)
     rules = []
     for path, entry in entries.items():
+        path = re.sub(r"^rules/", "brand/", path)
         status = entry.get("status")
         if status not in ("approved", "candidate"):
             errors.append(Diagnostic("invalid_rule_status", source, f"{path}: {status}."))
@@ -173,7 +191,7 @@ def load_rules(root, configuration, source, errors):
             errors.append(Diagnostic("invalid_rule_scope", source, path))
             actions = []
         try:
-            if path not in ("rules/STYLE.md", "rules/tokens.json") and not path.startswith("rules/components/"):
+            if path not in ("brand/STYLE.md", "brand/tokens.json") and not path.startswith("brand/components/"):
                 raise ValueError("path is outside the supported rules locations")
             target = local_path(root, path)
             if not target.is_file():
@@ -293,6 +311,8 @@ def load_episode(root: Path, episode_id: str) -> Episode:
             "privacy_status", "use_scope", "rights_evidence",
         }), "asset_id", episode.sources["assets"], errors)
         label = source
+        if episode.profile == "footage-edit":
+            episode.edit = read_edit(local_path(root, f"episodes/{episode_id}/edit.json"))
         check_references(episode, errors)
         for name in ("script_decision", "voice_decision", "trials"):
             if not isinstance(registration.get(name, {}), dict):

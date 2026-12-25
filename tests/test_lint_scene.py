@@ -329,7 +329,9 @@ class LintSceneTest(unittest.TestCase):
         )
         self.assertEqual(good_proc.returncode, 0, good_proc.stderr)
         good_payload = json.loads(good_proc.stdout)
-        self.assertEqual(good_payload["status"], "pass")
+        self.assertEqual(good_payload["blockers"], [])
+        # Without playwright (.venv) the runtime part is skipped with a warning
+        self.assertEqual([w for w in good_payload["warnings"] if w["code"] != "RUNTIME_CHECK_SKIPPED"], [])
 
         bad_proc = subprocess.run(
             [

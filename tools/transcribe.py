@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Iterable
@@ -27,6 +28,21 @@ def sha256(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def add_cuda_dlls() -> None:
+    """ctranslate2 looks for cublas64_12.dll on PATH; pip puts it in site-packages/nvidia/*/bin."""
+    if sys.platform != "win32":
+        return
+    for folder in Path(sys.prefix).glob("Lib/site-packages/nvidia/*/bin"):
+        os.add_dll_directory(str(folder))
+        os.environ["PATH"] = str(folder) + os.pathsep + os.environ.get("PATH", "")
+
+
+def load_whisper(model: str = "large-v3", device: str = "auto", compute_type: str = "auto") -> Any:
+    add_cuda_dlls()
+    from faster_whisper import WhisperModel
+    return WhisperModel(model, device=device, compute_type=compute_type)
 
 
 def words_from_segments(segments: Iterable[Any]) -> tuple[list[dict], list[dict]]:
@@ -75,11 +91,10 @@ def main(argv: list[str] | None = None) -> int:
         clips[clip_id] = (rel.replace("\\", "/"), media)
 
     try:
-        from faster_whisper import WhisperModel
+        model = load_whisper(args.model, args.device, args.compute_type)
     except ImportError:
         print("faster-whisper is not installed: pip install faster-whisper", file=sys.stderr)
         return 1
-    model = WhisperModel(args.model, device=args.device, compute_type=args.compute_type)
 
     out = episode / "source" / "transcript.json"
     data = json.loads(out.read_text(encoding="utf-8-sig")) if out.is_file() else {}

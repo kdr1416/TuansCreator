@@ -23,7 +23,9 @@ G1 kịch bản → G2 hướng hình và giọng → G3 dựng → G4 bản nh�
 | `tools/` | Lint, build, căn giọng, render cảnh, master âm |
 | `videocreator_harness/`, `harness/` | Kiểm tra trạng thái và điều kiện duyệt của tập |
 | `tests/` | Test Python |
-| `docs/` | Tài liệu harness, kế hoạch |
+| `docs/` | Tài liệu harness, [bảng trường edit.json](docs/edit-fields.md), thiết kế và kế hoạch |
+| `episodes/<id>/` | Dữ liệu từng tập, không đưa lên git; file tạm của agent ở `build/tmp/` |
+| `_archive/` | Đồ cũ không dùng nữa, không đưa lên git |
 
 ## Cài đặt
 
@@ -61,7 +63,7 @@ python -B -m tools.sync_skills
 Chạy test:
 
 ```powershell
-python -B -m pytest tests
+python -B -m tools.run_tests
 ```
 
 ## Cho AI agent

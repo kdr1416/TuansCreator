@@ -67,6 +67,16 @@ class FootageTimingTest(unittest.TestCase):
         self.assertFalse(TIMING_CODES & blockers, blockers)
         self.assertNotIn("consent_evidence_missing", warnings)
 
+    def test_claims_may_point_at_edit_segments(self):
+        claims = self.root / "review/claims.csv"
+        rows = claims.read_text(encoding="utf-8-sig")
+        first = rows.splitlines()[1].split(",")[1]
+        claims.write_text(rows.replace(f",{first},", ",E01,", 1), encoding="utf-8")
+        details = lambda: [d.detail for d in load_episode(self.root, "tai-kham").diagnostics]
+        self.assertTrue(any("→ E01" in d for d in details()))
+        self.write_edit()
+        self.assertFalse(any("→ E01" in d for d in details()))
+
     def test_changes_after_approval_are_stale(self):
         self.write_edit()
         self.approve()

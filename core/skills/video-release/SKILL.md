@@ -16,10 +16,11 @@ description: Final render after G4, both profiles. Use only when the Owner expli
 
 ## Các bước
 
-1. **Render** cùng lệnh với bản nháp ([video-review](../video-review/SKILL.md) bước 1), có SFX, master theo PROFILE. Bản cuối cũ chuyển sang `build/<tên>-pre-<lý do>.mp4`, không ghi đè.
+1. **Render** cùng lệnh với bản nháp ([video-review](../video-review/SKILL.md) bước 1), có SFX, master theo PROFILE (footage-edit: `--out output/final.mp4`). Bản cuối cũ vào `build/history/`, không ghi đè.
 2. **Kiểm file** như bản nháp (ffprobe, ebur128, render log). Thêm: sha256, so số khung với bản nháp đã duyệt.
 3. **Xem bản thật.** Một khung mỗi cảnh (`review/final-sheet.png`); nghe đầu, cuối, chỗ có số và các điểm nối.
 4. **Ảnh bìa.** Khung đứng yên, chữ đọc được ở cỡ nhỏ, nội dung trung tính: `ffmpeg -v error -ss <t> -i <mp4> -map 0:v:0 -frames:v 1 output/thumbnail.png`.
 5. **Giao.** `output/final.mp4`, `output/thumbnail.png`, `review/RENDER-REPORT.md` (revision, sha256, ffprobe, độ to, lệnh đã chạy, timestamp ảnh bìa, ghi công asset, điểm lưu ý), `review/SFX-LIST.md`. Ghi mục "Duyệt cuối và render" trong `decisions.md`; Owner duyệt MP4 thì thêm dòng duyệt.
+6. **Dọn.** Owner duyệt MP4 cuối: `python -B -m tools.clean_episode --episode <id>` liệt kê nháp cũ, bundle; Owner đồng ý thì thêm `--apply`.
 
 Sửa sau phát hành (đổi cảnh, thêm tư liệu): quay về cổng sở hữu thay đổi, rồi G4 và phát hành lại.

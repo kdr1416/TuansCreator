@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 
 from tools.lint_scene import lint_scene
-from videocreator_harness.profile import DEFAULT_PROFILE, HARD_LINT_RULES, PROFILES, load_profile_rules, read_profile
+from videocreator_harness.profile import (DEFAULT_PROFILE, HARD_LINT_RULES, PROFILES, load_profile_rules,
+                                          load_style_rules, read_profile)
 
 ROOT = Path(__file__).resolve().parents[1]
 TRIALS = ROOT / "episodes/tai-kham/review/kit-v01-trials"
@@ -66,15 +67,6 @@ class TaiKhamRegressionTest(unittest.TestCase):
                 self.assertEqual(result["status"], "pass")
 
 
-class RulesMirrorTest(unittest.TestCase):
-    """rules/ (read by the harness) must mirror brand/ (edited by people)."""
-
-    def test_rules_files_match_brand(self):
-        for name in ("STYLE.md", "tokens.json"):
-            with self.subTest(file=name):
-                self.assertEqual((ROOT / "rules" / name).read_bytes(), (ROOT / "brand" / name).read_bytes())
-
-
 class ProfileDocsTest(unittest.TestCase):
     """Each profile has its workflow and style doc; shared docs stay under 12,000 characters."""
 
@@ -110,6 +102,16 @@ class ProfileRulesTest(unittest.TestCase):
             rules, error = load_profile_rules(Path(folder), "explainer")
             self.assertEqual(rules, {})
             self.assertIn("CLAIM_ID_TRACE", error)
+
+    def test_style_effects_are_a_known_list(self):
+        rules, error = load_style_rules(ROOT, "footage-edit-punchy", "footage-edit")
+        self.assertIsNone(error)
+        self.assertIn("invert", rules["effects"])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "core/profiles/footage-edit/styles/x.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({"extends": "footage-edit", "effects": ["strobe"]}), encoding="utf-8")
+            self.assertIn("effects", load_style_rules(Path(folder), "x", "footage-edit")[1])
 
     def test_footage_edit_profile_skips_hold_rule_in_lint_scene(self):
         with tempfile.TemporaryDirectory() as folder:

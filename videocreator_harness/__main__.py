@@ -30,7 +30,7 @@ def _status(episode):
         "profile": episode.profile,
         "registration": episode.registration,
         "sources": episode.sources,
-        "revision": episode.data.get("script_revision"),
+        "revision": episode.edit.get("revision") or episode.data.get("script_revision"),
         "scene_count": len(episode.scenes),
         "distribution_platform": episode.data.get("distribution_platform"),
         "audience": episode.data.get("audience"),

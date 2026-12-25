@@ -5,6 +5,7 @@ field means ``explainer`` (the original article-to-video flow, e.g. tai-kham).
 """
 
 import json
+import re
 from pathlib import Path
 
 PROFILES = ("explainer", "footage-edit")
@@ -51,4 +52,50 @@ def load_profile_rules(root: Path, profile: str) -> tuple[dict, str | None]:
     hard = sorted(HARD_LINT_RULES.intersection(disabled))
     if hard:
         return {}, f"profile cannot disable hard rules: {', '.join(hard)}"
+    return data, None
+
+
+# Effects a style may switch on beyond the profile (engines/remotion/src/layers/Punchy.tsx).
+STYLE_EFFECTS = frozenset({"mono", "invert", "alert", "speedlines", "punchzoom", "shake", "mark", "sparkle", "burst", "spam", "drop", "reveal", "stamp", "snap", "highlight", "countup", "stone", "warp", "press", "swell", "review", "glitch", "shockwave", "warmglow", "sunrays", "heartbeat", "shine", "softring", "hearts", "stars", "chroma", "cinebars", "dolly", "ghost", "focuspull", "spotlight", "lightleak", "float", "fill-blur"})
+STYLE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
+
+def read_style(episode_json: Path) -> tuple[str | None, str | None]:
+    """Return (style, error) from ``episode.json`` -> ``"style"`` (optional; None = profile default)."""
+    try:
+        data = json.loads(Path(episode_json).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return None, None  # read_profile already reports an unreadable file
+    value = data.get("style") if isinstance(data, dict) else None
+    if value is None:
+        return None, None
+    if not isinstance(value, str) or not STYLE_NAME.fullmatch(value):
+        return None, f"invalid style {value!r}"
+    return value, None
+
+
+def style_rules_path(root: Path, style: str, profile: str) -> Path:
+    return Path(root) / "core" / "profiles" / profile / "styles" / f"{style}.json"
+
+
+def load_style_rules(root: Path, style: str, profile: str) -> tuple[dict, str | None]:
+    """Read ``core/profiles/<profile>/styles/<style>.json`` (style doc lives in brand/styles/).
+    Only overrides thresholds; hard rules stay."""
+    path = style_rules_path(root, style, profile)
+    if not path.is_file():
+        return {}, f"unknown style {style!r} (no {path.name})"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as error:
+        return {}, f"unreadable {path.name}: {error}"
+    if not isinstance(data, dict) or data.get("extends") != profile:
+        return {}, f"style {style!r} does not extend profile {profile!r}"
+    if not isinstance(data.get("lint_edit", {}), dict):
+        return {}, "style lint_edit must be an object"
+    effects = data.get("effects", [])
+    if not isinstance(effects, list) or not set(effects) <= STYLE_EFFECTS:
+        return {}, f"style effects must be a list of: {', '.join(sorted(STYLE_EFFECTS))}"
+    opt_in = data.get("opt_in", [])
+    if not isinstance(opt_in, list) or not set(opt_in) <= set(effects):
+        return {}, "style opt_in must list enabled effects"
     return data, None

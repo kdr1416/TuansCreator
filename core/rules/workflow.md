@@ -1,6 +1,6 @@
 ---
 level: default
-status: candidate
+status: approved
 version: "0.2"
 ---
 
@@ -25,22 +25,34 @@ Vòng B dùng quy tắc `approved` hoặc `frozen` theo phiên bản ghim. Nếu
 
 Thực hiện tại `episodes/<id>/`. Đường dẫn tính từ thư mục tập. Profile (`episode.json` → `profile`: `explainer` mặc định hoặc `footage-edit`) chỉ đổi đầu ra và lệnh trong từng bước; cổng duyệt và skill dùng chung (chi tiết: `core/profiles/<profile>/PROFILE.md`).
 
-Bản 0.2 (Owner 29/11/2026): bốn cổng Owner và một lần phát hành, thay cho tám lớp. Giữa hai cổng, agent tự làm và tự kiểm, không dừng chờ duyệt.
+Bản 0.2 (Owner 29/11/2026; approved 09/12/2026): bốn cổng Owner và một lần phát hành, thay cho tám lớp. Giữa hai cổng, agent tự làm và tự kiểm, không dừng chờ duyệt. Mỗi cổng một phiên chat mới (G3 và G4 chung một phiên), mở bằng `harness.context`.
 
 | Cổng | Owner xem | explainer | footage-edit | Skill |
 | --- | --- | --- | --- | --- |
 | **G1 · Kịch bản** | Thông điệp, hook, lời, độ dài, danh sách claim, quyền tư liệu | lời thoại + storyboard, `scenes.json` | paper edit: câu sau cắt trong `edit.json` | `video-script` |
 | **G2 · Hướng hình và âm** | Frame tĩnh cảnh khó (giải phẫu, bản đồ, bằng chứng), ngôn ngữ hình; nguồn âm | giọng master | bản ghi lời đã soát, lớp phủ mẫu trên footage | `video-look`, `video-voice` |
 | **G3 · Khung theo lô** | Ảnh tổng các khung của một lô 3–6 cảnh/đoạn | cảnh HTML theo Kit | lớp phủ, B-roll trên `edit.json` | `video-build` |
-| **G4 · Bản nháp** | Một MP4 đầy đủ: giọng, phụ đề, SFX | `tools.render_scenes` | Remotion | `video-review` |
+| **G4 · Bản nháp** | Một MP4 đầy đủ: giọng, phụ đề, SFX | `tools.render_scenes` | `tools.render_edit` | `video-review` |
 | **Phát hành** | Bác sĩ và pháp lý duyệt hết danh sách treo; Owner xác nhận tại terminal | | | `video-release` |
+
+File tạm của agent (script dò, ảnh, log) để ở `build/tmp/` của tập.
+
+Đọc theo cổng, ngoài `decisions.md` và `episode.json` của tập (`harness.context` in đúng dòng của cổng kế):
+
+| Cổng | explainer | footage-edit |
+| --- | --- | --- |
+| Mọi cổng | `core/rules/medical-release.md` `brand/STYLE.md` | `core/rules/medical-release.md` `brand/STYLE.md` |
+| G1 | `core/profiles/explainer/PROFILE.md` | `core/profiles/footage-edit/PROFILE.md` `brand/rules/cut-audio.md` |
+| G2 | `core/profiles/explainer/PROFILE.md` `brand/rules/cut-audio.md` | `brand/styles/footage-edit.md` `brand/rules/captions.md` `brand/rules/accents.md` `brand/rules/broll.md` `brand/rules/privacy.md` |
+| G3 | `core/profiles/explainer/PROFILE.md` | `brand/styles/footage-edit.md` `brand/rules/captions.md` `brand/rules/accents.md` `brand/rules/broll.md` `brand/rules/sfx.md` `docs/edit-fields.md` |
+| G4 | `brand/rules/captions.md` | `brand/rules/captions.md` `brand/rules/sfx.md` |
 
 - **Danh sách treo:** điểm cần bác sĩ hoặc pháp lý (claim, hình giải phẫu, bản đồ, học vị) ghi ở `decisions.md` mục "Mở". Danh sách treo không chặn G1–G4, chỉ chặn phát hành. Riêng hình giải phẫu và bản đồ: bác sĩ hoặc pháp lý duyệt trước G3 để không dựng lại.
 - **Sửa sau cổng:** góp ý ở G3 hoặc G4 sửa trong vòng lặp của cổng đó. Đổi lời mở lại G1 cho cảnh bị chạm; đổi giọng hoặc ngôn ngữ hình mở lại G2; sửa nhỏ trong phạm vi đã duyệt chỉ cần kiểm lại cảnh và điểm nối.
 - **Bản ngôn ngữ khác** (`video-localize`): G1 (lời dịch) → G2 (giọng) → G4 → phát hành. Bố cục và motion kế thừa bản gốc nên bỏ G3, trừ khi Owner yêu cầu.
 - **Ghi duyệt:** mỗi cổng một mục `decisions.md` (ngày, lời Owner, phạm vi). Harness: G1 → `script_decision`; G2 → `voice_decision` (hoặc `transcript_decision`) + `preview`; G3 → một bản ghi `prototype` mỗi cảnh của lô, chung `evidence`; G4 → `qa-artifact`; phát hành → `final-render`.
 
-Áp dụng [quy tắc cứng hiện hành](medical-release.md) xuyên suốt: dữ kiện có nguồn, chỉ dùng asset `approved`, không AI upscale hoặc sharpen ảnh y khoa, số y khoa hiện thẳng giá trị cuối, không count-up. Duyệt y khoa và pháp lý/quảng cáo y tế xong trước bản cuối.
+Áp dụng [quy tắc cứng hiện hành](medical-release.md) xuyên suốt: dữ kiện, quyền tư liệu, số y khoa, duyệt trước bản cuối.
 
 ## Số liệu thử
 

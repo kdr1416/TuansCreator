@@ -1,9 +1,12 @@
 import csv
 import hashlib
 import json
+import sys
 import unittest
 import shutil
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent))  # also runs as tests.test_policy
 from test_episode import ROOT, EpisodeFixture
 from videocreator_harness.episode import fingerprint_fields, load_episode
 from videocreator_harness.policy import evaluate
@@ -56,11 +59,11 @@ class PolicyTest(EpisodeFixture, unittest.TestCase):
         self.assertIn("final_execution_unavailable", {d.code for d in self.check("final-render").blockers})
 
     def test_candidate_and_approved_rule_scopes(self):
-        path = self.root / "rules/components/title.html"
+        path = self.root / "brand/components/title.html"
         path.parent.mkdir(parents=True)
         path.write_bytes(b"first")
         self.edit_json(self.registration_path, lambda data: data["rules"]["files"].append({
-            "path": "rules/components/title.html", "status": "candidate",
+            "path": "brand/components/title.html", "status": "candidate",
         }))
         path.write_bytes(b"changed")
         self.assertEqual(self.check("prototype", "s03-hyperframes-4s5").eligibility, "eligible_with_warnings")

@@ -9,9 +9,9 @@ Gọi đầu tiên mỗi khi bắt đầu làm việc trên một tập. Workflo
 
 ## Mở tập có sẵn
 
-1. `python -B -m harness.context --episode <id>` và `python -B -m videocreator_harness status --episode <id>`.
-2. Đọc `episode.json` (`profile`, `overrides`), `decisions.md` (mục cuối và mục "Mở"), rồi PROFILE của profile và style ([explainer](../../../brand/styles/explainer.md) · [footage-edit](../../../brand/styles/footage-edit.md)).
-3. Xác định cổng: cổng cuối có mục duyệt trong `decisions.md` → cổng kế tiếp. Báo Owner ngắn: cổng hiện tại, việc kế tiếp, danh sách treo (bác sĩ/pháp lý), skill sẽ dùng.
+1. `python -B -m harness.context --episode <id>`: cổng, `edit.json` đang dùng, góp ý mới nhất, lint, mục "Mở", bước kế.
+2. Đọc `episode.json` (`profile`, `overrides`), rồi PROFILE của profile và style ([explainer](../../../brand/styles/explainer.md) · [footage-edit](../../../brand/styles/footage-edit.md)).
+3. Báo Owner ngắn: cổng hiện tại, việc kế tiếp, danh sách treo (bác sĩ/pháp lý), skill sẽ dùng.
 
 | Yêu cầu của Owner | Skill |
 | --- | --- |
@@ -25,13 +25,13 @@ Gọi đầu tiên mỗi khi bắt đầu làm việc trên một tập. Workflo
 
 ## Tạo tập mới
 
-1. Thư mục `episodes/<id>/`: `episode.json` (`profile`, nền tảng, đối tượng, thời lượng mục tiêu, ghim phiên bản core/brand), `AGENTS.md` (con trỏ tới episode.json, PROFILE, style, decisions), `decisions.md`, `claims.csv`, `assets.csv`, `source/`, `review/`, `build/`, `output/`.
-2. Đăng ký harness `harness/episodes/<id>.json`.
+1. Thư mục `episodes/<id>/`: `episode.json` (`profile`, nền tảng, đối tượng, thời lượng mục tiêu, ghim phiên bản core/brand), `AGENTS.md` (con trỏ tới episode.json, PROFILE, style, decisions), `decisions.md`, `source/` (tư liệu, `claims.csv`, `assets.csv`), `voice/`, `review/` (thứ Owner xem), `build/` (sinh lại được; `build/history/` giữ bản cũ), `output/` (nháp, bản cuối). Script dùng từ tập thứ hai thì đưa vào `tools/`.
+2. Đăng ký harness `harness/episodes/<id>.json` (`rules` trỏ `brand/`).
 3. Ghi mục "Tạo tập" trong `decisions.md`: lời Owner, quyền tư liệu đã xác nhận, ngoại lệ style (nếu có, vào `overrides` với `rule: "brand:styles/<profile>:<mã luật>"`, lý do, người duyệt).
 
 ## Ghi duyệt
 
-- Mỗi cổng một mục `decisions.md`: ngày, câu Owner nói nguyên văn, phạm vi (cảnh, revision). Duyệt một phần ghi rõ phần nào.
+- Mỗi cổng một mục `decisions.md`: ngày, câu Owner nói nguyên văn, phạm vi (cảnh, revision; duyệt một phần ghi rõ phần nào). Ghi xong nhắc Owner mở phiên mới cho cổng kế.
 - Im lặng, file mới tạo hay mặc định trong HTML đều là `pending`.
 - Mục "Mở" giữ danh sách treo: điểm, người cần duyệt (bác sĩ/pháp lý), cổng bị chặn. Xoá khỏi "Mở" khi Owner báo đã duyệt.
-- Bài học dùng lại cho kênh: đề xuất vào `brand/styles/<profile>.md` (Owner duyệt) thay vì chỉ ghi trong tập.
+- Bài học dùng lại cho kênh: đề xuất vào `brand/styles/<profile>.md` (Owner duyệt).

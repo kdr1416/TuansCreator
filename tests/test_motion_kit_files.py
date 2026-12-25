@@ -76,7 +76,7 @@ class MotionKitFilesTest(unittest.TestCase):
         for key in ("id", "name", "version", "style", "tokens", "components", "fonts", "assets"):
             self.assertIn(key, brand_data)
         self.assertEqual(brand_data["id"], "edopi-health")
-        self.assertEqual(brand_data["version"], "0.0.1")
+        self.assertEqual(brand_data["version"], "0.1.0")
         self.assertEqual(brand_data["components"], "components")
         self.assertIn("kit", brand_data)
         self.assertEqual(brand_data["kit"]["version"], "0.1-candidate")
@@ -85,7 +85,7 @@ class MotionKitFilesTest(unittest.TestCase):
         self.assertIn("components/edopi-motion-kit.js", brand_data["kit"]["files"])
 
         proc = subprocess.run(
-            [sys.executable, "-B", "-m", "harness.context", "--episode", "tai-kham"],
+            [sys.executable, "-B", "-m", "harness.context", "--episode", "tai-kham", "--json"],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -93,7 +93,7 @@ class MotionKitFilesTest(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         ctx = json.loads(proc.stdout)
-        self.assertEqual(ctx["warnings"], [])
+        self.assertEqual([w for w in ctx["warnings"] if "version differs" not in w], [])  # old episodes keep their pin
         self.assertEqual(ctx["brand_id"], "edopi-health")
 
     def test_strict_lazy_loading_boundary_in_core_kit(self):

@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Phiên bản | **2.0 approved** (Owner duyệt 29/11/2026), rút từ hai tập `dj-suy-gian-tinh-mach` (VI, EN) |
+| Phiên bản | **2.0 approved** (Owner duyệt 29/11/2026), rút từ một tập hai bản VI, EN |
 | Áp dụng | Tập explainer mới. Tập đã giao giữ bản đã duyệt lúc giao (`tai-kham` theo v1) |
 | Phạm vi | Hình, chữ, motion, âm thanh. Quy trình và lệnh: [PROFILE](../../core/profiles/explainer/PROFILE.md) |
 | Thứ bậc | Dữ kiện và quyền > token + frame đã duyệt > file này > [STYLE.md](../STYLE.md) |

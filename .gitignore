@@ -5,12 +5,10 @@
 !/README.md
 !/CLAUDE.md
 !/GEMINI.md
-!/MIGRATION.md
-!/concepts_brief.md
-!/design_draft.md
 
 !/docs/
 /docs/*
+!/docs/edit-fields.md
 !/docs/harness/
 /docs/harness/*
 !/docs/harness/*.md
@@ -32,16 +30,12 @@
 /core/skills/**
 !/core/skills/**/
 !/core/skills/**/SKILL.md
+!/core/skills/**/references/*.md
 !/core/templates/
 /core/templates/**
 !/core/templates/**/
 !/core/templates/**/*.md
 !/core/templates/**/*.json
-!/core/references/
-/core/references/*
-!/core/references/notes/
-/core/references/notes/*
-!/core/references/notes/*.md
 
 !/brand/
 /brand/*
@@ -75,21 +69,6 @@
 !/harness/config.json
 !/harness/context.py
 
-!/rules/
-/rules/*
-!/rules/STYLE.md
-!/rules/tokens.json
-!/rules/components/
-/rules/components/**
-!/rules/components/**/
-!/rules/components/**/*.md
-!/rules/components/**/*.json
-!/rules/components/**/*.html
-!/rules/components/**/*.css
-!/rules/components/**/*.js
-!/rules/components/**/*.ts
-!/rules/components/**/*.tsx
-
 # Keep media, dependencies and generated files out even in allowed directories.
 *.wav
 *.mp3
@@ -118,6 +97,7 @@
 node_modules/
 __pycache__/
 .venv/
+.venv-df/
 .cache/
 .superpowers/
 .env
@@ -128,6 +108,8 @@ __pycache__/
 /tools/*
 !/tools/*.py
 !/tools/*.mjs
+!/tools/frame_kit/
+!/tools/frame_kit/*.py
 
 # Owner 2026-11-24 (D-2026-11-24-02): profiles and per-profile styles.
 !/core/WORKFLOW-SOURCES.md
@@ -139,7 +121,6 @@ __pycache__/
 !/brand/styles/
 /brand/styles/*
 !/brand/styles/*.md
-!/rules/components/README.md
 
 # Owner 2026-11-24 (D-2026-11-24-05): Remotion engine for footage-edit (sources only).
 !/engines/

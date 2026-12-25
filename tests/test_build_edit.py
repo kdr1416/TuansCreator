@@ -1,5 +1,6 @@
 import json
 import re
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -74,6 +75,14 @@ class BuildEditTest(unittest.TestCase):
         self.assertTrue(broll["fadeIn"])
         self.assertNotIn("fadeOut", broll)
 
+    def test_anim_runs_under_next_broll(self):  # no footage flash between an anim and the B-roll after it
+        b = self.edit["overlays"][0]
+        self.edit["overlays"].insert(0, {"id": "A0", "type": "anim", "scene": "breast", "segment": b["segment"], "start": 0.0,
+                                         "end": b["start"], "keys": [{"t": 0}]})
+        b["fadeIn"] = True
+        anim, broll = self.build()["overlays"][:2]
+        self.assertEqual(anim["startFrame"] + anim["durationFrames"], broll["startFrame"] + 7)
+
     def test_text_note_passes_through(self):
         self.edit["overlays"].append({"id": "T1", "type": "text", "segment": self.edit["segments"][0]["id"],
                                       "start": 0.0, "end": 1.0, "text": "5.500 USD", "note": "theo lời người bệnh"})
@@ -87,13 +96,15 @@ class BuildEditTest(unittest.TestCase):
         self.assertEqual((b["text"], b["spans"]), ("tuyến vú định kỳ.", [["tuyến vú ", False], ["định kỳ", True], [".", False]]))
         self.assertEqual(b["startFrame"], 57 + round((3.70 - 2.9) * 30))
 
-    def test_captions_may_not_change_or_drop_speech(self):
+    def test_captions_may_drop_but_not_change_speech(self):
         self.edit["segments"][1]["captions"] = ["Hãy siêu âm tuyến vú thường xuyên."]
         with self.assertRaises(ValueError):
             self.build()
-        self.edit["segments"][1]["captions"] = ["Hãy siêu âm tuyến vú."]
+        self.edit["segments"][1]["captions"] = ["tuyến vú Hãy siêu âm"]  # out of spoken order
         with self.assertRaises(ValueError):
             self.build()
+        self.edit["segments"][1]["captions"] = ["Hãy siêu âm tuyến vú."]  # Mức 1: dropping words is allowed
+        self.assertEqual(self.build()["captions"][-1]["text"], "Hãy siêu âm tuyến vú.")
 
     def test_effects_are_opt_in_and_validated(self):
         props = self.build()
@@ -113,6 +124,79 @@ class BuildEditTest(unittest.TestCase):
         self.edit["overlays"][0]["tone"] = 0.3
         with self.assertRaises(ValueError):
             self.build()
+        self.assertNotIn("tailFrames", props["segments"][1])
+        self.edit["segments"][1]["tailFrames"] = 3
+        self.edit["overlays"][0]["tone"] = 0.85
+        self.assertEqual(self.build()["segments"][1]["tailFrames"], 3)
+        self.edit["segments"][1]["tailFrames"] = 12
+        with self.assertRaises(ValueError):
+            self.build()
+        self.edit["segments"][1]["tailFrames"] = 3
+        self.edit["cine"] = {"rack": True, "leak": [self.edit["segments"][1]["id"]]}
+        self.assertEqual(self.build()["cine"], {"rack": True, "leak": [self.edit["segments"][1]["id"]]})
+        self.edit["cine"] = {"leak": ["nope"]}
+        with self.assertRaises(ValueError):
+            self.build()
+        del self.edit["cine"]
+
+    def test_broll_never_flashes_footage(self):
+        # B-roll 1 ends at the cut (fade-out dropped); B-roll 2 fades in over it (B-roll 1 held 7 frames longer)
+        self.edit["overlays"][:1] = [
+            {"id": "O0", "type": "broll", "segment": "E01", "start": 0.5, "end": 1.9, "assetId": "B1", "fadeOut": True},
+            {"id": "O1", "type": "broll", "segment": "E02", "start": 0.0, "end": 1.5, "assetId": "B1", "enter": "pop", "fadeOut": True}]
+        a, b = self.build()["overlays"][:2]
+        self.assertNotIn("fadeOut", a)
+        self.assertEqual(a["startFrame"] + a["durationFrames"], b["startFrame"] + 7)
+        self.assertEqual((b["fadeIn"], "enter" in b), (True, False))  # dissolves over B-roll 1, no pop
+        self.assertTrue(b["fadeOut"])  # ends mid-segment: keeps its dissolve
+
+    def test_accent_top_moves_text_only(self):
+        self.edit["overlays"][1]["top"] = 480
+        self.assertEqual(self.build()["overlays"][1]["top"], 480)
+        for ov, top in ((1, 40), (0, 480)):  # off-frame; not a text accent
+            self.edit["overlays"][1].pop("top", None)
+            self.edit["overlays"][ov]["top"] = top
+            with self.assertRaises(ValueError):
+                self.build()
+            self.edit["overlays"][ov].pop("top")
+
+    def test_style_effects_reach_props(self):
+        self.edit["overlays"].append({"id": "F1", "type": "fx", "fx": "speedlines", "segment": "E02", "start": 0.0, "end": 2.0})
+        self.edit["overlays"][1].update(motion="burst", mark="check")
+        with self.assertRaises(ValueError):  # no style: punchy keys are unknown
+            self.build()
+        styles = self.root / "core/profiles/footage-edit/styles"
+        styles.mkdir(parents=True)
+        shutil.copy(ROOT / "core/profiles/footage-edit/styles/footage-edit-punchy.json", styles)
+        (self.ep / "episode.json").write_text(json.dumps({"profile": "footage-edit", "style": "footage-edit-punchy"}),
+                                              encoding="utf-8")
+        props = self.build()
+        self.assertEqual(props["style"], "footage-edit-punchy")
+        self.assertEqual((props["overlays"][1]["motion"], props["overlays"][1]["mark"]), ("burst", "check"))
+        self.assertEqual((props["overlays"][2]["fx"], props["overlays"][2]["durationFrames"]), ("speedlines", 60))
+        self.edit["overlays"][2]["end"] = 1.0  # speed lines run 2–5s
+        with self.assertRaises(ValueError):
+            self.build()
+        self.edit["overlays"][2]["end"] = 2.0
+        self.edit["overlays"][0]["enter"] = "float"  # needs a cut-out PNG
+        with self.assertRaises(ValueError):
+            self.build()
+        del self.edit["overlays"][0]["enter"]
+        self.edit["overlays"][1].update(motion="pop", text="Không đau\n*không nghỉ*", list=True)
+        del self.edit["overlays"][1]["mark"]
+        self.assertTrue(self.build()["overlays"][1]["list"])
+        self.edit["overlays"][1]["text"] = "Không đau"  # a checklist needs rows
+        with self.assertRaises(ValueError):
+            self.build()
+        del self.edit["overlays"][1]["list"]
+        self.edit["overlays"][1].update(motion="press", text="Không *đau*", wordAt=[0, 0.5])
+        self.assertEqual(self.build()["overlays"][1]["wordAt"], [0, 15])
+        self.edit["overlays"][1]["motion"] = "stone"
+        self.assertEqual(self.build()["overlays"][1]["motion"], "stone")
+        for bad in ({"text": "*Không đau*"}, {"motion": "warp", "text": "*Không* đau"}, {"text": "Không *đau*", "lead": "Mổ xong"}, {"lead": "", "wordAt": None}):
+            self.edit["overlays"][1].update(bad)
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.build()
 
     def test_demo_effects_and_annotations(self):
         self.edit["segments"][1]["transIn"] = "wipe"  # rejected by the Owner 27/11
@@ -163,12 +247,26 @@ class BuildEditTest(unittest.TestCase):
     def test_aroll_grade_is_opt_in(self):
         self.assertNotIn("grade", self.build())
         self.edit["grade"] = {"saturation": 0.8}
-        self.assertEqual(self.build()["grade"], {"saturation": 0.8, "red": 1.0, "blue": 1.0})
+        self.assertEqual(self.build()["grade"], {"saturation": 0.8, "red": 1.0, "blue": 1.0, "gamma": 1.0, "contrast": 1.0})
 
     def test_missing_media_is_an_error(self):
         self.edit["overlays"][0]["assetId"] = "B9"
         with self.assertRaises(FileNotFoundError):
             self.build()
+
+    def test_phrase_cards_follow_their_words_and_mark_the_patient(self):
+        self.edit["captionStyle"] = {"phrase": True}
+        self.edit["segments"][0]["captions"] = ["Xin chào, | tôi là", "BN: bác sĩ."]
+        a, b = self.build()["captions"][:2]
+        # "Xin chào," and "tôi là" are each < 1.2 s: merged into one card on the first word (no lead)
+        self.assertEqual((a["text"], a["startFrame"], a["endFrame"]), ("Xin chào, tôi là", 3, 35))
+        self.assertNotIn("speaker", a)
+        # the patient's answer is the Q&A exception to the 1.2 s minimum and stops at the cut
+        self.assertEqual((b["text"], b["startFrame"], b["endFrame"], b["speaker"]), ("bác sĩ.", 36, 56, "patient"))
+
+    def test_multiword_asr_tokens_split_for_captions(self):
+        words = build_edit.split_words([{"word": " can thiệp", "start": 1.0, "end": 1.4}])
+        self.assertEqual([(w["word"], w["start"], w["end"]) for w in words], [("can", 1.0, 1.15), ("thiệp", 1.15, 1.4)])
 
     def test_long_speech_splits_into_caption_cards(self):
         words = [{"word": f" từ{i}", "start": i * 0.3, "end": i * 0.3 + 0.25} for i in range(30)]
@@ -209,7 +307,7 @@ class RemotionEngineFilesTest(unittest.TestCase):
     def test_props_type_matches_build_edit(self):
         types = (ENGINE / "src/types.ts").read_text(encoding="utf-8")
         for key in ("durationInFrames", "segments", "overlays", "captions", "media", "sourceStartFrame",
-                    "sourceEndFrame", "startFrame", "durationFrames", "claimId", "voiceCueId"):
+                    "sourceEndFrame", "startFrame", "durationFrames", "claimId", "voiceCueId", "fx?", "mark?", "fill?", "style?"):
             with self.subTest(key=key):
                 self.assertIn(f"{key}:", types)
 

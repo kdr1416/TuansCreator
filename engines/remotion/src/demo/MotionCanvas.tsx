@@ -6,7 +6,7 @@ import type { Overlay } from "../types";
 
 // Review-only demo (Owner 27/11): the B-roll / accent / annotation motions the Owner kept on the shared grid
 // canvas, in scenes that suit them. Not part of any episode. Needs public/media (V1) from
-// `npm run sync -- --episode cat-mi-han-quoc` and the stills public/demo/H1.png, public/demo/H4.png.
+// `npm run sync -- --episode <id>` and the stills public/demo/H1.png, public/demo/H4.png.
 export const MOTION_CANVAS_FRAMES = 465;
 
 // Shared canvas (Owner 27/11): 108px grid, 2px brand green at 10% on #F1F8F4, light dark vignette.

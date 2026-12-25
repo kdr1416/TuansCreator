@@ -13,20 +13,25 @@ const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 export const cutStyle = (f: number, duration: number, fxIn?: CutFx, fxOut?: CutFx, id = "") => {
   const pin = fxIn && f < FX_IN ? 1 - ease(f / FX_IN) : 0; // 1 → 0 just after the cut
   const pout = fxOut && f >= duration - FX_OUT ? Easing.in(Easing.cubic)((f - (duration - FX_OUT) + 1) / FX_OUT) : 0;
-  let scale = 1, x = 0, blur = 0, hblur = 0, bright = 1;
+  let scale = 1, x = 0, y = 0, blur = 0, hblur = 0, bright = 1;
   if (pin) {
     if (fxIn === "punch") { scale = 1 + 0.2 * pin; blur = 9 * pin; }
     if (fxIn === "whip") { x = 10 * pin; hblur = 70 * pin; scale = 1 + 0.25 * pin; }
     if (fxIn === "flash") { bright = 1 + 0.9 * pin; scale = 1 + 0.05 * pin; }
+    // soft cuts (Owner G4 21/12): no blur — zoomcut/blur were rejected 27/11; scale ≥ 1 + 2·shift keeps edges covered
+    if (fxIn === "glide") { y = 3 * pin; scale = 1 + 0.07 * pin; bright = 1 + 0.12 * pin; }
+    if (fxIn === "sway") { x = 3 * pin; scale = 1 + 0.07 * pin; bright = 1 + 0.12 * pin; }
   }
   if (pout) {
     if (fxOut === "punch") { scale = 1 + 0.14 * pout; blur = 6 * pout; }
     if (fxOut === "whip") { x = -10 * pout; hblur = 70 * pout; scale = 1 + 0.25 * pout; }
     if (fxOut === "flash") { bright = 1 + 0.8 * pout; }
+    if (fxOut === "glide") { y = -2 * pout; scale = 1 + 0.05 * pout; bright = 1 + 0.12 * pout; }
+    if (fxOut === "sway") { x = -2 * pout; scale = 1 + 0.05 * pout; bright = 1 + 0.12 * pout; }
   }
   const filters = [blur ? `blur(${blur.toFixed(1)}px)` : "", hblur ? `url(#whip-${id})` : "",
     bright !== 1 ? `brightness(${bright.toFixed(2)})` : ""].filter(Boolean).join(" ");
-  return { style: { transform: `translateX(${x.toFixed(1)}%) scale(${scale.toFixed(3)})`, filter: filters || undefined },
+  return { style: { transform: `translate(${x.toFixed(1)}%, ${y.toFixed(1)}%) scale(${scale.toFixed(3)})`, filter: filters || undefined },
     hblur };
 };
 

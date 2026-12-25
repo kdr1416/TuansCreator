@@ -1,9 +1,16 @@
-"""Read the layered migration context without changing episode or review records."""
+"""State of an episode, read from its files: gate, live edit, last feedback, open points, draft, lint, next step.
+
+    python -B -m harness.context [--episode <id>] [--json]      (no --episode: the one edited last)
+
+--json prints the full layered context (rules, versions, hashes). Nothing is written.
+"""
 
 import argparse
 import json
 import re
 import sys
+import time
+from collections import Counter
 from pathlib import Path
 
 from videocreator_harness.episode import file_fingerprint, local_path, read_object
@@ -82,6 +89,18 @@ def read_context(root: Path, episode_id: str) -> dict:
     for name in ("style", "tokens"):
         item = brand_record[name]
         add("brand", _relative(root, brand, item["path"]), status=item.get("status"))
+    style = episode.get("style")
+    if style is not None:  # optional style variant: core/profiles/<profile>/styles/<style>.json + brand doc
+        if not isinstance(style, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", style):
+            raise ValueError("invalid episode style")
+        profile = episode.get("profile", "explainer")
+        record_path = _relative(root, core, f"profiles/{profile}/styles/{style}.json")
+        record = read_object(record_path) if record_path.is_file() else {}
+        if not record:
+            warnings.append(f"style record missing: {record_path.relative_to(root).as_posix()}")
+        elif record.get("extends") != profile:
+            warnings.append(f"style {style} does not extend profile {profile}")
+        add("brand", _relative(root, brand, f"styles/{style}.md"), status=record.get("status"))
     add("episode", directory / "AGENTS.md")
     return {
         "episode": episode_id, "brand_id": brand_record.get("id"),
@@ -91,16 +110,144 @@ def read_context(root: Path, episode_id: str) -> dict:
     }
 
 
+NEXT = {"": "G1 · video-script (không thấy mục duyệt nào, đọc decisions.md)", "G1": "G2 · video-look + video-voice", "G2": "G3 · video-build",
+        "G3": "G4 · video-review", "G4": "bản cuối · video-release (Owner xác nhận)", "FINAL": "xong; sửa thì mở lại cổng"}
+
+
+def gate_docs(root: Path, approved: str, profile: str) -> list[str]:
+    """Files the next gate needs, from the table in core/rules/workflow.md."""
+    workflow = root / "core" / "rules" / "workflow.md"
+    if not workflow.is_file():
+        return ["core/rules/*.md"]
+    found = []
+    for line in workflow.read_text(encoding="utf-8").splitlines():
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(cells) == 3 and cells[0] in ("Mọi cổng", NEXT[approved].split(" ")[0]):
+            found += re.findall(r"`([^`]+)`", cells[2 if profile == "footage-edit" else 1])
+    return found
+
+
+def active_episode(root: Path) -> str:
+    """The episode whose decisions or edit changed last."""
+    files = [*root.glob("episodes/*/decisions.md"), *root.glob("episodes/*/edit.json")]
+    if not files:
+        raise ValueError("no episode found")
+    return max(files, key=lambda path: path.stat().st_mtime).parent.name
+
+
+def sections(text: str) -> list[tuple[str, int, list[str]]]:
+    """decisions.md as (heading, line, body), oldest first; an undated heading keeps the date above it."""
+    found, date = [], ""
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.startswith("## "):
+            day = re.search(r"(\d{4})-(\d\d)-(\d\d)", line)
+            other = re.search(r"(\d\d)/(\d\d)/(\d{4})", line)
+            date = "-".join(day.groups() if day else reversed(other.groups())) if day or other else date
+            found.append((date, line[3:].strip(), number, []))
+        elif found and line.strip():
+            found[-1][3].append(line.strip())
+    return [item[1:] for item in sorted(found, key=lambda item: item[0])]
+
+
+def approved_gate(heading: str) -> str:
+    """G1..G4 or FINAL when the heading records an approval; "chờ Owner duyệt" does not."""
+    said = re.sub(r"\([^)]*chờ[^)]*\)|chờ\s.*?duyệt|vào G[1-4]", "", heading, flags=re.I)
+    if not re.search("duyệt", said, re.I):
+        return ""
+    gate = re.search(r"\bG([1-4])\b", said)
+    return "FINAL" if re.search(r"duyệt cuối", said, re.I) else gate[0] if gate else ""
+
+
+def _cut(text: str, limit: int = 260) -> str:
+    return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
+
+
+def summary(root: Path, episode_id: str) -> list[str]:
+    context = read_context(root, episode_id)
+    directory, record = load_episode(root, read_object(root / "harness" / "config.json"), episode_id)
+    here = directory.relative_to(root).as_posix()
+    kind = " / ".join(filter(None, (record.get("profile", "explainer"), record.get("style"))))
+    lines = [f"{episode_id} · {kind}"]
+
+    path = directory / "decisions.md"
+    parts = sections(path.read_text(encoding="utf-8-sig")) if path.is_file() else []
+    log = [part for part in parts if part[0] != "Mở"]
+    done = next(((approved_gate(h), h, n) for h, n, _ in reversed(log) if approved_gate(h)), ("", "chưa có mục duyệt", 1))
+    lines.append(f"Duyệt gần nhất: {done[1]} (decisions.md:{done[2]})")
+    if log and log[-1][1] != done[2]:
+        lines.append(f"Mục mới nhất: {log[-1][0]} (decisions.md:{log[-1][1]})")
+    lines.append(f"Bước kế: {NEXT[done[0]]}")
+
+    edit_path, edit = directory / "edit.json", None
+    if edit_path.is_file():
+        edit = read_object(edit_path)
+        sha = file_fingerprint(edit_path)
+        registration = root / "harness" / "episodes" / f"{episode_id}.json"
+        held = (read_object(registration).get("edit_decision") or {}) if registration.is_file() else {}
+        state = "đã duyệt" if held.get("sha256") == sha and held.get("status") == "approved" else "chưa đăng ký duyệt đúng bản này"
+        lines.append(f"edit.json: {edit.get('revision')} · {len(edit.get('segments', []))} đoạn · {state}")
+        stray = sorted(f.name for f in directory.glob("edit*.json") if f != edit_path)
+        if stray:
+            lines.append(f"  Bản edit khác ở gốc tập, KHÔNG dùng: {', '.join(stray)} (cất vào build/history/)")
+        report = directory / "build" / "log" / "lint-edit.json"
+        lint = read_object(report) if report.is_file() else {}
+        if lint.get("editSha256") == sha:
+            codes = [", ".join(f"{code} ×{n}" for code, n in Counter(x["code"] for x in lint[level]).items()) or "0"
+                     for level in ("blockers", "warnings")]
+            lines.append(f"Lint: chặn {codes[0]} · cảnh báo {codes[1]}")
+        else:
+            lines.append(f"Lint: chưa chạy trên bản này (python -B -m tools.lint_edit --episode {episode_id})")
+
+    videos = [f for f in (directory / "output").glob("*.mp4") if not f.name.startswith("render-")]
+    if videos:
+        video = max(videos, key=lambda f: f.stat().st_mtime)
+        made = time.strftime("%d/%m %H:%M", time.localtime(video.stat().st_mtime))
+        note = " · edit.json đổi SAU file này" if edit and edit_path.stat().st_mtime > video.stat().st_mtime else ""
+        report = directory / "build" / "log" / "check-render.json"
+        check = read_object(report) if report.is_file() else {}
+        if Path(check.get("video", "")) == video and report.stat().st_mtime > video.stat().st_mtime:
+            note += f" · check_render: chặn {len(check['blockers'])}, cảnh báo {len(check['warnings'])}"
+        else:
+            note += " · chưa check_render"
+        lines.append(f"MP4 mới nhất: output/{video.name} ({made}){note}")
+
+    for heading, number, body in reversed(log):
+        said = [line for line in body if re.match(r"-?\s*(\*\*)?Owner\b[^:]*:", line)]
+        if said:
+            lines.append(f"Owner nói gần nhất · {heading} (decisions.md:{number}):")
+            lines += ["  " + _cut(line) for line in said[:4]]
+            break
+    for heading, number, body in parts:
+        if heading == "Mở" and body:
+            rows = [line for line in body if not re.match(r"\|\s*(-|Điểm)", line)]
+            lines.append(f"Mở (decisions.md:{number}):")
+            lines += ["  " + _cut(line) for line in rows[:8]]
+            lines += [f"  … và {len(rows) - 8} dòng nữa"] if len(rows) > 8 else []
+
+    docs = [e["path"] for e in context["entries"] if e["layer"] == "brand" and e["path"].endswith(".md")]
+    profile = record.get("profile", "explainer")
+    lines.append("Đọc: " + ", ".join(dict.fromkeys([f"{here}/AGENTS.md", *gate_docs(root, done[0], profile), *docs])))
+    lines += [f"! {warning}" for warning in context["warnings"]]
+    return lines
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--episode", required=True)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--episode", help="Default: the episode edited last")
+    parser.add_argument("--json", action="store_true", help="Full layered context")
     args = parser.parse_args(argv)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     try:
-        result = read_context(Path.cwd(), args.episode)
+        root = Path.cwd().resolve()
+        episode_id = args.episode or active_episode(root)
+        if args.json:
+            print(json.dumps(read_context(root, episode_id), ensure_ascii=True, indent=2))
+        else:
+            print("\n".join(summary(root, episode_id)))
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
         print(f"context: {error}", file=sys.stderr)
         return 2
-    print(json.dumps(result, ensure_ascii=True, indent=2))
     return 0
 
 

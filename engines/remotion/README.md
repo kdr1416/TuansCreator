@@ -12,7 +12,7 @@ cd engines/remotion
 npm install                                           # lần đầu; commit package-lock.json
 npm run sync -- --episode <id>                        # Kit + Barlow + media đã duyệt -> public/
 npx remotion studio src/index.ts --props=../../episodes/<id>/build/props.json
-npx remotion render src/index.ts Episode ../../episodes/<id>/output/final.mp4 --props=../../episodes/<id>/build/props.json
+python -B -m tools.render_edit --episode <id>            # từ gốc workspace: render + master + kiểm
 ```
 
 Quy trình đầy đủ: `core/profiles/footage-edit/PROFILE.md` và các skill theo cổng trong `core/WORKFLOW.md` (`video-script`, `video-voice`, `video-build`, `video-review`).

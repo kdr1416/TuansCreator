@@ -139,6 +139,8 @@ def _run_playwright_engine(
             browser_version = f"chromium-{browser.version}"
             page = browser.new_page(viewport={"width": width, "height": height})
             page.goto(scene_url, wait_until="load")
+            # Chromium reuses a will-change layer rastered at an older scale: same DOM, different edge pixels
+            page.add_style_tag(content="*{will-change:auto!important}")
 
             has_seek = page.evaluate("() => typeof window.__edopiSeek === 'function'")
             if not has_seek:
@@ -255,8 +257,8 @@ def check_seek(
     frames: list[int] | tuple[int, ...] = DEFAULT_FRAMES,
     *,
     seed: int = DEFAULT_SEED,
-    width: int = 540,
-    height: int = 960,
+    width: int = 1080,  # the full stage: a smaller viewport only checks its top-left corner
+    height: int = 1920,
     mode: str = "auto",
 ) -> dict[str, Any]:
     """Verify forward, backward, and seeded-random seek determinism for a scene."""
@@ -378,8 +380,8 @@ def main(argv: list[str] | None = None) -> int:
         help="Comma-separated frame indices to verify (default: 0,25,60,95,120,149)",
     )
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="RNG seed for random seek order")
-    parser.add_argument("--width", type=int, default=540, help="Viewport width (default: 540)")
-    parser.add_argument("--height", type=int, default=960, help="Viewport height (default: 960)")
+    parser.add_argument("--width", type=int, default=1080, help="Viewport width (default: %(default)s)")
+    parser.add_argument("--height", type=int, default=1920, help="Viewport height (default: %(default)s)")
     parser.add_argument(
         "--mode",
         choices=("auto", "playwright", "node"),

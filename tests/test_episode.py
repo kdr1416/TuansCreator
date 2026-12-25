@@ -71,18 +71,18 @@ class EpisodeTest(EpisodeFixture, unittest.TestCase):
         self.assertEqual(episode.history[2]["evidence"], "review/archive/piper/README.md")
 
     def test_only_approved_rule_entries_are_fingerprinted(self):
-        file = self.root / "rules/components/title.html"
+        file = self.root / "brand/components/title.html"
         file.parent.mkdir(parents=True)
         file.write_bytes(b"approved")
         expected = hashlib.sha256(b"approved").hexdigest()
         self.edit_json(self.registration_path, lambda data: data["rules"]["files"].append({
-            "path": "rules/components/title.html", "status": "approved",
+            "path": "rules/components/title.html", "status": "approved",  # old registrations keep their rules/ paths
             "sha256": expected, "actions": ["prototype"],
         }))
         rules = {rule.path: rule for rule in load_episode(self.root, "tai-kham").rules}
-        self.assertEqual(rules["rules/components/title.html"].fingerprint, expected)
-        self.assertIsNone(rules["rules/STYLE.md"].fingerprint)
-        self.assertEqual(rules["rules/STYLE.md"].finding, "missing")
+        self.assertEqual(rules["brand/components/title.html"].fingerprint, expected)
+        self.assertIsNone(rules["brand/STYLE.md"].fingerprint)
+        self.assertEqual(rules["brand/STYLE.md"].finding, "missing")
 
     def test_reports_asset_parent_cycles(self):
         ledger = self.root / "review/assets.csv"
