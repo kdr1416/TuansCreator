@@ -1,4 +1,4 @@
-"""Lint for style effects (footage-edit-punchy, brand/styles/footage-edit-punchy.md).
+"""Lint for style effects (footage-edit-punchy, brand/rules/effects.md).
 
 Called by lint_edit after the base overlay checks. Times are video seconds.
 """

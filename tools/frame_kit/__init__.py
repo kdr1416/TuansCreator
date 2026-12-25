@@ -24,7 +24,7 @@ CSS = f"""
 * {{ box-sizing: border-box; margin: 0; }}
 html, body {{ width: 1080px; height: 1920px; overflow: hidden; position: relative; }}
 body.foot {{ background: #000 center/cover no-repeat; }}
-body.canvas {{ background-color: #F1F8F4; background-size: 108px 108px; background-position: -1px -1px;  /* = GridCanvas (rules/broll) */
+body.canvas {{ background-color: #F1F8F4; background-size: 108px 108px; background-position: -1px -1px;  /* = GridCanvas (rules/illustration) */
   background-image: linear-gradient(rgba(27,133,86,.10) 2px, transparent 2px), linear-gradient(90deg, rgba(27,133,86,.10) 2px, transparent 2px);
   box-shadow: inset 0 0 220px rgba(15,40,30,.16); }}
 .acc {{ position: absolute; z-index: 2; left: 40px; right: 40px; text-align: center; font: 900 92px/1.08 Mont; color: #1B8556;

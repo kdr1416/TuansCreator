@@ -37,14 +37,14 @@ Bản 0.2 (Owner 29/11/2026; approved 09/12/2026): bốn cổng Owner và một 
 
 File tạm của agent (script dò, ảnh, log) để ở `build/tmp/` của tập.
 
-Đọc theo cổng, ngoài `decisions.md` và `episode.json` của tập (`harness.context` in đúng dòng của cổng kế):
+Đọc theo cổng, ngoài `decisions.md` và `episode.json` của tập (`harness.context` in đúng dòng của cổng kế). Có hình vẽ hoặc animation thì thêm `brand/rules/illustration.md`; sửa nhỏ chỉ đọc theo bảng ở `brand/AGENTS.md`:
 
 | Cổng | explainer | footage-edit |
 | --- | --- | --- |
 | Mọi cổng | `core/rules/medical-release.md` `brand/STYLE.md` | `core/rules/medical-release.md` `brand/STYLE.md` |
 | G1 | `core/profiles/explainer/PROFILE.md` | `core/profiles/footage-edit/PROFILE.md` `brand/rules/cut-audio.md` |
 | G2 | `core/profiles/explainer/PROFILE.md` `brand/rules/cut-audio.md` | `brand/styles/footage-edit.md` `brand/rules/captions.md` `brand/rules/accents.md` `brand/rules/broll.md` `brand/rules/privacy.md` |
-| G3 | `core/profiles/explainer/PROFILE.md` | `brand/styles/footage-edit.md` `brand/rules/captions.md` `brand/rules/accents.md` `brand/rules/broll.md` `brand/rules/sfx.md` `docs/edit-fields.md` |
+| G3 | `core/profiles/explainer/PROFILE.md` | `brand/styles/footage-edit.md` `brand/rules/captions.md` `brand/rules/accents.md` `brand/rules/effects.md` `brand/rules/broll.md` `brand/rules/sfx.md` `docs/edit-fields.md` |
 | G4 | `brand/rules/captions.md` | `brand/rules/captions.md` `brand/rules/sfx.md` |
 
 - **Danh sách treo:** điểm cần bác sĩ hoặc pháp lý (claim, hình giải phẫu, bản đồ, học vị) ghi ở `decisions.md` mục "Mở". Danh sách treo không chặn G1–G4, chỉ chặn phát hành. Riêng hình giải phẫu và bản đồ: bác sĩ hoặc pháp lý duyệt trước G3 để không dựng lại.

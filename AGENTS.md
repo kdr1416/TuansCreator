@@ -2,7 +2,7 @@
 
 Dùng skill codebase-memory đã cài khi khảo sát cấu trúc code.
 
-Việc trên một tập: chạy `python -B -m harness.context --episode <id>` rồi đọc đúng các file ở dòng `Đọc:`. Việc trên hệ thống: đọc [core/rules](core/rules/), [brand/AGENTS.md](brand/AGENTS.md) và file sẽ sửa.
+Việc trên một tập: chạy `python -B -m harness.context --episode <id>` rồi đọc đúng các file ở dòng `Đọc:`. Góp ý sửa nhỏ: chỉ đọc theo bảng "Sửa gì đọc nấy" ở [brand/AGENTS.md](brand/AGENTS.md). Việc trên hệ thống: đọc [core/rules](core/rules/), [brand/AGENTS.md](brand/AGENTS.md) và file sẽ sửa.
 
 Khi mâu thuẫn, ưu tiên dữ kiện và quyền sử dụng > quy tắc cứng core > brand > tập. Ghi ngoại lệ của tập trong `overrides` kèm lý do và người duyệt.
 

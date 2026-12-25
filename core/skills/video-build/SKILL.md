@@ -21,7 +21,7 @@ Dựng theo lô 3–6 cảnh/đoạn đã qua G2, tự kiểm, rồi giao ảnh 
 
 ## footage-edit: lớp phủ trên edit.json
 
-Luật ở `brand/rules/` ([cut-audio](../../../brand/rules/cut-audio.md), [captions](../../../brand/rules/captions.md), [accents](../../../brand/rules/accents.md), [broll](../../../brand/rules/broll.md), [sfx](../../../brand/rules/sfx.md)). Motion chữ nhấn punchy: [`references/text-emphasis-motion.md`](references/text-emphasis-motion.md) (chỉ đọc khi dựng/sửa chữ nhấn).
+Luật từng miền: bảng "Sửa gì đọc nấy" ở [brand/AGENTS.md](../../../brand/AGENTS.md). Đổi chuyển động chữ nhấn: [`references/text-emphasis-motion.md`](references/text-emphasis-motion.md).
 
 1. Dựng thô theo cut-audio; `python -B -m tools.lint_edit --episode <id>` tới khi hết lỗi chặn.
 2. `overlays`, `captions`, `sfx` trong `edit.json`. Chữ nhấn khai báo `say`, SFX gắn `on: <overlay>`; bộ xếp `tools/plan_edit.py` tự tính mốc, lint báo đúng điều sẽ render. Tập có `"style"` thì theo thêm style đó.

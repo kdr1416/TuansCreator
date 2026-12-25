@@ -5,7 +5,7 @@ import {
   AlertLayer, BlurFill, MontserratFont, BurstAccent, FloatProduct, FrameFx, fxFilter, PopAccent, SparkleAccent, SpamAccent, SpeedLines,
 } from "../layers/Punchy";
 
-// Review-only demo of the footage-edit-punchy candidate effects (brand/styles/footage-edit-punchy.md).
+// Review-only demo of the footage-edit-punchy candidate effects (brand/rules/effects.md).
 // Not part of any episode. Needs public/demo/V1.mp4 (an approved V1, copied by hand).
 // Sample words are placeholders, not claims.
 const V1 = "demo/V1.mp4";

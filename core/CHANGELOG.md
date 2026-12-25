@@ -7,7 +7,7 @@
 - Harness đọc `brand/` thay cho `rules/` (đăng ký cũ ghi `rules/` vẫn đọc được). Thư mục gốc không dùng nằm ở `_archive/`.
 - `clean_episode`: liệt kê rồi xoá nháp cũ, bundle, file tạm Remotion sau khi duyệt bản cuối; `render_edit` chỉ giữ một nháp liền trước.
 - Tool mới: `edit` (sửa `edit.json` bằng lệnh), `still_sheet` (ảnh kiểm từ một bundle), `run_tests` (chỉ test liên quan), `session_cost` (quota theo tập), `edit_fields` (sinh `docs/edit-fields.md` từ code).
-- `rules/workflow.md` có bảng "Đọc theo cổng"; `harness.context` in đúng file cần đọc của cổng kế. Mỗi quy tắc còn một nơi.
+- `rules/workflow.md` có bảng "Đọc theo cổng"; `harness.context` in đúng file cần đọc của cổng kế. Mỗi quy tắc còn một nơi. Sửa nhỏ đọc theo bảng ở `brand/AGENTS.md`.
 - File tạm của agent vào `build/tmp/`, `clean_episode` dọn cả thư mục này. Tài liệu tháng 11 và ghi chú tham khảo chuyển sang `_archive/`.
 
 ## Chưa phát hành (29/11/2026) — workflow 0.2, skill theo việc

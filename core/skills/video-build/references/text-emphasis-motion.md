@@ -1,10 +1,12 @@
-# Chữ nhấn punchy — chọn motion theo cảm xúc
+# Chuyển động của chữ nhấn
 
-Đọc file này chỉ khi dựng hoặc sửa chữ nhấn (`type: "text"`) với style `footage-edit-punchy`. Luật vị trí, thời lượng, `say`: [accents](../../../../brand/rules/accents.md). Nghĩa từng `fx`, SFX và lint: [style](../../../../brand/styles/footage-edit-punchy.md). Trường và giới hạn: [edit-fields](../../../../docs/edit-fields.md).
+Đọc khi dựng hoặc sửa chữ nhấn (`type: "text"`). Vị trí, thời lượng, `say`: [accents](../../../../brand/rules/accents.md). Hình và SFX của `fx`: [effects](../../../../brand/rules/effects.md). Trường và giới hạn: [edit-fields](../../../../docs/edit-fields.md).
+
+Style footage-edit gốc chỉ có `slam`, `pop`, `mask`, `marker` (dải amber quét sau cụm), `underline` (gạch chân tự vẽ), `stack` (mỗi từ một dòng). `marker`, `underline` cho cụm ngắn mô tả đặc điểm hay tình trạng. Phần dưới là của style `footage-edit-punchy`.
 
 ## Cảm xúc → motion + `fx`
 
-`fx` là lớp bổ trợ cùng cửa sổ thời gian với chữ. Mỗi chữ nhấn tối đa 1 `fx`, 1 SFX. Hai chữ nhấn kề nhau khác motion (trừ cặp `pairWith`).
+`fx` là lớp bổ trợ cùng cửa sổ thời gian với chữ. Mỗi chữ nhấn tối đa 1 `fx`, 1 SFX.
 
 | Ngữ khí câu nhấn | Motion | `fx` kèm |
 |---|---|---|
@@ -29,7 +31,14 @@
 | Trích lời khách | `type: "review"` | — |
 | Không có chữ nhấn, cần nhịp | — | `punchzoom` (kết quả, câu chốt) hoặc `shake` (sốc, sợ), `say` vào chữ đó |
 
-Số y khoa hiện thẳng giá trị cuối: không dùng `countup`. Lời khách ngoài footage bác sĩ gửi: Owner xác nhận quyền dùng trước khi dựng.
+Hình của các motion còn lại:
+
+- `burst`: số lớn + tia nổ, đơn vị trong nhãn đỏ. `sparkle`: lấp lánh quanh tên. `highlight`: marker vàng quét dưới cụm.
+- `countup`: số đếm 0→N + vòng tiến độ, chỉ cho tỉ lệ hài lòng ([medical-release](../../../rules/medical-release.md)).
+- `spam`: cụm rất ngắn lặp phủ khung. `mark`: huy hiệu ❌ / ✔ cạnh chữ, ❌ gạch ngang chữ.
+- `review`: thẻ ngoặc kép, sao, tên khách (`text` = lời, `name`).
+
+Lời khách ngoài footage bác sĩ gửi: Owner xác nhận quyền dùng trước khi dựng.
 
 ## Năm kiểu vào cả cụm
 
@@ -41,7 +50,7 @@ Phải nhìn khác nhau (Owner 06/12/2026). Đều nhận `lead` (vào trước 
 - `snap`: trượt từ phải (X +520→0), nghiêng −16°→0, vượt nhẹ rồi khựng, ~7 khung.
 - `stamp`: đập từ 2,2× xuống, nghiêng −6°→0, rung 4 khung. Kèm ⚠ dễ rớt dòng giữa từ ghép: soát khung.
 
-`split: "word"` cho từng từ vào cách nhau 3 khung, chỉ khi câu cần đếm nhịp. `oneLine: true` thu nhỏ chữ để cả cụm nằm 1 dòng khi ngắt 2 dòng làm rớt chữ.
+`split: "word"`: từng từ vào cách nhau 3 khung. `oneLine: true` thu nhỏ chữ để cả cụm nằm 1 dòng khi ngắt 2 dòng làm rớt chữ.
 
 ## Chữ diễn nghĩa (Owner 24/12/2026, mẫu A)
 
@@ -61,3 +70,15 @@ Từng từ hiện đúng lúc nói, rồi cụm đỏ diễn nghĩa của nó:
 { "id": "O5", "type": "text", "segment": "E01", "text": "Cứng như *đá*", "motion": "stone",
   "say": "cứng như *đá*", "top": 160 }
 ```
+
+## SFX mặc định
+
+| Motion | SFX |
+| --- | --- |
+| `pop`, `highlight`, `press`, `swell`, `review` | `sfx-pop` |
+| `burst`, `sparkle` | `sfx-reveal` |
+| `countup` | `sfx-reveal` / `sfx-reveal-bass`; số liệu hài lòng kèm `sunrays`: `sfx-glimmer` |
+| `warp` | `sfx-reveal-bass` |
+| `stone` (kèm `shake`: chỉ 1 SFX này) | `sfx-kick` |
+| `stamp` + `glitch` | `sfx-alert-bass` |
+| `mark: "check"` / `"x"` | `sfx-chime` / `sfx-wrong` |

@@ -40,7 +40,7 @@ Gói riêng `engines/remotion/` (package.json và node_modules riêng; `package.
 
 ## Kiểm tra
 
-`python -B -m tools.lint_edit --episode <id> [--json] [--strict]` đọc `edit.json` cạnh `episode.json`. Ngưỡng nằm trong [`rules.json`](rules.json) (`lint_edit`). Tập có `"style"` trong `episode.json` thì ngưỡng trong `styles/<style>.json` ghi đè lên (`INVALID_STYLE` nếu không có hoặc không kế thừa profile này). Hiệu ứng riêng của style chỉ dùng được khi style bật; lint của style ở [`footage-edit-punchy.md`](../../../brand/styles/footage-edit-punchy.md).
+`python -B -m tools.lint_edit --episode <id> [--json] [--strict]` đọc `edit.json` cạnh `episode.json`. Ngưỡng nằm trong [`rules.json`](rules.json) (`lint_edit`). Tập có `"style"` trong `episode.json` thì ngưỡng trong `styles/<style>.json` ghi đè lên (`INVALID_STYLE` nếu không có hoặc không kế thừa profile này). Hiệu ứng riêng của style chỉ dùng được khi style bật; luật chọn ở [effects](../../../brand/rules/effects.md).
 
 Trường của `edit.json`: [docs/edit-fields.md](../../../docs/edit-fields.md) (sinh từ code).
 

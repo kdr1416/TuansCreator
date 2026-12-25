@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { AbsoluteFill, continueRender, delayRender, Easing, Img, interpolate, OffthreadVideo, Sequence, staticFile, useCurrentFrame } from "remotion";
 import type { Overlay } from "../types";
 
-// footage-edit-punchy candidate effects (brand/styles/footage-edit-punchy.md, status "chờ").
+// footage-edit-punchy candidate effects (brand/rules/effects.md).
 // Owner approved demo r2 (03/12/2026); enabled per episode by the style's "effects" (build_edit.py).
 // Safety: invert blinks twice, alert pulses once; with flash they stay ≤ 3 flickers per second.
 
