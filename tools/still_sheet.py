@@ -76,7 +76,8 @@ def make(episode: Path, props: dict, shots: list[tuple[int, str]]) -> Path:
                                                   "shots": [[f, str(file)] for (f, _), file in zip(shots, files)]}), encoding="utf-8")
     with log.open("a", encoding="utf-8") as stream:
         code = subprocess.run([shutil.which("node") or "node", "scripts/stills.mjs", str(frames / "spec.json")], cwd=ENGINE,
-                              stdout=stream, stderr=subprocess.STDOUT).returncode
+                              stdout=stream, stderr=subprocess.STDOUT,
+                              env={**os.environ, "TEMP": str(frames), "TMP": str(frames)}).returncode  # Remotion copies the source there
     if code or not all(f.is_file() for f in files):
         raise RuntimeError(f"stills failed, see {log}")
     from PIL import Image

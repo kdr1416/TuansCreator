@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>S03 Bad Missing Claim Trace</title>
+  <link rel="stylesheet" href="../../../../brand/components/edopi-tokens.css" />
+  <script src="../../../../brand/components/edopi-motion-kit.js"></script>
+</head>
+<body>
+  <main class="edopi-scene">
+    <div class="edopi-camera-rig">
+      <div class="edopi-clinical-metric" data-claim-id="" data-metric-value="13 × 12 mm"></div>
+    </div>
+  </main>
+  <script>
+    // 1. Contradicting value for C05 ("15 × 12 mm" instead of "13 × 12 mm")
+    const badMetricValue = EDOPI.blocks.clinicalMetric({
+      claimId: "C05",
+      voiceCueId: "S03_CUE_METRIC_01",
+      label: "Kích thước sai",
+      value: "15 × 12",
+      unit: "mm"
+    });
+    // 2. Non-existent claimId in pressCard
+    const badPress = EDOPI.blocks.pressCard({
+      claimId: "C999",
+      voiceCueId: "S03_CUE_METRIC_01",
+      headline: "Claim không tồn tại"
+    });
+    // 3. Non-existent assetId in evidenceMedia
+    const badAsset = EDOPI.blocks.evidenceMedia({
+      assetId: "A99",
+      voiceCueId: "S03_CUE_METRIC_01",
+      src: "missing.png"
+    });
+    // 4. Missing voiceCueId in captionBar and cueProgress
+    const badCaptions = EDOPI.blocks.captionBar({
+      segments: [
+        {
+          voiceCueId: "S03_MISSING_CUE",
+          claimId: "C05",
+          text: "Cue không có trong cues.json",
+          startFrame: 10,
+          endFrame: 50
+        }
+      ]
+    });
+
+    EDOPI.createScene({
+      compositionId: "s03-bad-claim",
+      fps: 30,
+      durationFrames: 180,
+      onFrame(frame, ctx) {
+        const p = ctx.cueProgress("S03_MISSING_CUE");
+        ctx.camera.panTo({ x: 0, y: 0, scale: 1 + 0.01 * p });
+        badMetricValue.reveal(p);
+        badCaptions.atFrame(frame);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -332,7 +332,7 @@ const PunchyText: React.FC<{ ov: Overlay }> = ({ ov }) => {
   if (ov.motion === "countup") return <CountUpAccent value={parseFloat(text.replace(",", "."))} suffix={text.replace(/^[\d.,]+/, "")} label={ov.lead ?? ""} dur={dur} />;
   if (!ov.motion || ov.motion === "pop" || ov.motion === "drop" || ov.motion === "reveal" || ov.motion === "stamp" || ov.motion === "snap")
     return <PunchyLine motion={ov.motion ?? "pop"} text={text} dur={dur} size={ov.size} lead={ov.lead} hotAt={ov.hotAt} beats={ov.beats} leadAt={ov.leadAt} split={ov.split} oneLine={ov.oneLine} list={ov.list}
-      mark={ov.mark === "warn" ? undefined : ov.mark} warn={ov.mark === "warn"} />;
+      mark={ov.mark === "x" || ov.mark === "check" ? ov.mark : undefined} warn={ov.mark === "warn"} implant={ov.mark === "implant"} />;
   return <TextAccent ov={ov} />;
 };
 

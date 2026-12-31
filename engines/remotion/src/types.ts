@@ -50,7 +50,7 @@ export type Overlay = {
   motion?: "slam" | "pop" | "mask" | "marker" | "underline" | "stack" | "sparkle" | "burst" | "spam" | "drop" | "reveal" | "stamp" | "snap" | "highlight" | "countup" | "stone" | "warp" | "press" | "swell"; // text accent; from sparkle on = punchy
   fx?: "mono" | "invert" | "alert" | "speedlines" | "punchzoom" | "shake" | "glitch" | "shockwave" | "warmglow" | "sunrays" | "heartbeat" | "shine" | "softring" | "hearts" | "stars" | "chroma" | "cinebars" | "dolly" | "ghost" | "focuspull" | "spotlight" | "lightleak"; // type "fx" (punchy style): frame effect window (layers/Punchy.tsx, Mood.tsx, FootFx.tsx)
   name?: string; // review card: customer name (text = the quote)
-  mark?: "x" | "check" | "warn"; // text accent (punchy style): badge after the words
+  mark?: "x" | "check" | "warn" | "implant"; // text accent (punchy style): badge after the words; implant = "?" on an implant beside 3 `list` rows
   fill?: "blur"; // B-roll (punchy style): 16:9 band over a blurred copy
   theme?: "canvas"; // text accent on the light grid canvas: dark green words, no scrim, centred
   startFrom?: number; // B-roll video: frames skipped at the head of the source

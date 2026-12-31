@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Paper.js Adapter Deterministic Seek Fixture</title>
+  <link rel="stylesheet" href="/brand/components/edopi-tokens.css" />
+</head>
+<body>
+  <main class="edopi-scene" id="scene-root">
+    <div class="edopi-camera-rig">
+      <div class="edopi-schematic-badge">ILLUSTRATION / SCHEMATIC</div>
+      <canvas id="paper-canvas" width="540" height="960"></canvas>
+    </div>
+  </main>
+
+  <script src="/brand/components/edopi-motion-kit.js"></script>
+  <script src="/node_modules/paper/dist/paper-core.min.js"></script>
+  <script src="/brand/components/adapters/paper-adapter.js"></script>
+  <script>
+    (function () {
+      const scene = EDOPI.createScene({
+        compositionId: "fixture-paper-scene",
+        fps: 30,
+        durationFrames: 150,
+        cues: {
+          S02_CONTOUR: { startFrame: 0, endFrame: 149 },
+        },
+        onFrame(frame, ctx) {
+          const p = ctx.cueProgress("S02_CONTOUR");
+          ctx.camera.panTo({ x: 0, y: -10 * p, scale: 1 + 0.02 * p, rotateZ: 0 });
+        },
+      });
+
+      let contourPath = null;
+      scene.ctx.usePaper(
+        "#paper-canvas",
+        function (paperScope) {
+          contourPath = new paperScope.Path({
+            strokeColor: "#1B8556",
+            fillColor: "#E3F3EA",
+            strokeWidth: 4,
+            closed: true,
+          });
+        },
+        function (paperScope, frame) {
+          if (!contourPath) return;
+          contourPath.removeSegments();
+          const t = EDOPI.math.gentleInOut(frame / 149);
+          const cx = 270;
+          const cy = 480;
+          const baseRadius = 110 + 25 * t;
+          const points = 12;
+          for (let i = 0; i < points; i += 1) {
+            const angle = (i / points) * Math.PI * 2;
+            const wave = Math.sin(angle * 3 + t * Math.PI * 2) * (12 + 8 * t);
+            const r = baseRadius + wave;
+            contourPath.add(new paperScope.Point(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r));
+          }
+          contourPath.smooth();
+        }
+      );
+
+      // Re-seek frame 0 after registering adapter so initial state is rendered
+      scene.seek(0);
+    })();
+  </script>
+</body>
+</html>

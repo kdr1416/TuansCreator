@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 
-DEFAULT_DOWNLOAD_ROOT = Path("D:/VideoCreatorAI/.cache/whisper-models")
+DEFAULT_DOWNLOAD_ROOT = Path(__file__).resolve().parents[1] / ".cache" / "whisper-models"
 
 MEDICAL_METRIC_PATTERNS = (
     re.compile(r"\b\d+\b"),

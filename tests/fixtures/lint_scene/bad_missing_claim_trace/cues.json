@@ -1,0 +1,19 @@
+{
+  "sceneId": "S03",
+  "fps": 30,
+  "durationFrames": 180,
+  "holdStartFrame": 145,
+  "holdFrames": 35,
+  "cues": [
+    {
+      "voiceCueId": "S03_CUE_METRIC_01",
+      "claimId": "C05",
+      "kind": "medical_metric",
+      "matchedText": "mười ba nhân mười hai mi-li-mét",
+      "startMs": 2760,
+      "endMs": 4820,
+      "startFrame": 83,
+      "endFrame": 145
+    }
+  ]
+}

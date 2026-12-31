@@ -111,6 +111,20 @@ class LintEditTest(LintEditFixture, unittest.TestCase):
         self.assertIn("SFX_GAP", self.codes(self.run_lint(lambda e: e.update(sfx=near))))
         self.assertEqual(self.run_lint(lambda e: e.update(sfx=[cue, dict(cue, id="S2", start=0.6)]))["status"], "pass")
 
+    def test_heavy_sfx_kinds_have_a_limit_per_video(self):
+        def codes(*files):
+            media = {f"M{i}": f"source/sfx/{name}.wav" for i, name in enumerate(files)}
+            return self.codes(self.run_lint(lambda e: e.update(media=media, sfx=[
+                {"id": f"S{i}", "assetId": f"M{i}", "segment": "E02", "start": 0} for i in range(len(files))])))
+        for at_most, over in [(["px-thud"] * 2, "sfx-rumble"), (["sfx-kick"] * 3, "px-808"), (["mx-bass"], "mx-bass")]:
+            self.assertNotIn("SFX_KIND_MAX", codes(*at_most))
+            self.assertIn("SFX_KIND_MAX", codes(*at_most, over))
+        self.assertNotIn("SFX_KIND_MAX", codes(*["sfx-alert-bass"] * 4, *["sfx-reveal-bass"] * 4))  # not the bass hit
+
+    def test_name_card_may_run_past_the_cut(self):  # E01 is 1.9 s, the whole edit 4.0 s
+        self.assertNotIn("OVERLAY_RANGE", self.codes(self.run_lint(lambda e: e["overlays"][0].update({"end": 2.5}))))
+        self.assertIn("OVERLAY_RANGE", self.codes(self.run_lint(lambda e: e["overlays"][0].update({"end": 4.5}))))
+
     def test_assets_and_zoom(self):
         result = self.run_lint(lambda e: e["overlays"][1].update({"assetId": "B2"}))
         self.assertIn("ASSET_RIGHTS_PENDING", self.codes(result, "warnings"))

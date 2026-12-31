@@ -29,7 +29,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SPELLING = ROOT / "brand" / "spelling.json"  # ASR pairs (wrong → right), warn TRANSCRIPT_SPELLING
 SHOWN = 4  # warnings printed per code; the rest is in build/log/lint-edit.json
 OVERLAY_TYPES = {"text", "icon", "lower-third", "broll", "annotation", "fx", "review", "anim"}
-DEFAULTS = {"min_segment_sec": 1.0, "sfx_min_gap_sec": 0.8, "word_boundary_tolerance_sec": 0.04, "text_overlay_min_gap_sec": 5.0,
+# Owner 30/12: heavy low sounds tire the ear. Kind read from the file name ("sfx-alert-bass" is an alert, not a bass)
+SFX_KINDS = {"thud": re.compile(r"thud|rumble"), "kick": re.compile(r"kick|808"), "bass": re.compile(r"^([a-z]+-)?bass")}
+DEFAULTS = {"min_segment_sec": 1.0, "sfx_min_gap_sec": 0.8, "sfx_kind_max": {"thud": 2, "kick": 3, "bass": 1}, "word_boundary_tolerance_sec": 0.04, "text_overlay_min_gap_sec": 5.0,
             "text_overlay_max_chars": 32, "zoom_warn": 1.2, "zoom_max": 1.5,
             "broll_hold_min_sec": 1.0, "broll_footage_gap_min_sec": 2.5,
             "broll_static_max_sec": 3.0, "timebase_tolerance_sec": 0.05}
@@ -279,7 +281,7 @@ def lint_edit(
             block("EDIT_SCHEMA", f"{where}: needs a known type and an existing 'segment'.")
             continue
         o_start, o_end = _num(ov.get("start")), _num(ov.get("end"))
-        room = t_out - starts[ov["segment"]] if ov["type"] in ("text", "anim") else lengths[ov["segment"]]  # accents and live scenes may run past the cut
+        room = t_out - starts[ov["segment"]] if ov["type"] in ("text", "anim", "lower-third") else lengths[ov["segment"]]  # accents, live scenes and the name card may run past the cut
         if o_start is None or o_end is None or not (0 <= o_start < o_end <= room + tol) or o_start > lengths[ov["segment"]]:
             block("OVERLAY_RANGE", f"{where}: start/end must fit inside segment {ov['segment']}.")
             continue
@@ -375,12 +377,17 @@ def lint_edit(
         block("EDIT_SCHEMA", "'sfx' must be a list.")
         sfx = []
     cue_times = []
+    kinds: dict[str, list[str]] = {kind: [] for kind in SFX_KINDS}
     for index, cue in enumerate(sfx):
         where = f"sfx {cue.get('id', index) if isinstance(cue, dict) else index}"
         if not isinstance(cue, dict) or not cue.get("assetId") or cue.get("segment") not in starts:
             block("EDIT_SCHEMA", f"{where}: needs an 'assetId' and an existing 'segment'.")
             continue
         check_asset(cue["assetId"], where)
+        stem = Path(played(cue["assetId"]) or cue["assetId"]).stem.lower()
+        for kind, name in SFX_KINDS.items():
+            if name.search(stem):
+                kinds[kind].append(str(cue.get("id", index)))
         at, volume, length = _num(cue.get("start")), _num(cue.get("volume", 1.0)), cue.get("length")
         if at is None or starts[cue["segment"]] + at < 0 or at > lengths[cue["segment"]] + tol:
             block("SFX_RANGE", f"{where}: start must fall inside the video (may lead the cut, e.g. -0.2).")
@@ -393,6 +400,11 @@ def lint_edit(
         trim = cue.get("trimStart")
         if trim is not None and (_num(trim) is None or _num(trim) < 0):
             block("EDIT_SCHEMA", f"{where}: trimStart must be seconds >= 0.")
+    for kind, ids in kinds.items():
+        limit = cfg["sfx_kind_max"].get(kind)
+        if limit is not None and len(ids) > limit:
+            block("SFX_KIND_MAX", f"{kind} used {len(ids)} times ({', '.join(ids)}), at most {limit} per video; "
+                                  "swap some for another kind of sound.")
     cue_times.sort()  # Owner 27/11: at least sfx_min_gap_sec between two sound effects, layers included
     for (a, _), (b, where) in zip(cue_times, cue_times[1:]):
         if b - a < cfg["sfx_min_gap_sec"] - 1e-6:

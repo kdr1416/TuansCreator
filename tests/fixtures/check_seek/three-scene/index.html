@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Three.js Adapter Deterministic Seek Fixture</title>
+  <link rel="stylesheet" href="/brand/components/edopi-tokens.css" />
+</head>
+<body>
+  <main class="edopi-scene" id="scene-root">
+    <div class="edopi-camera-rig">
+      <div class="edopi-schematic-badge">ILLUSTRATION / SCHEMATIC</div>
+      <div id="three-stage-container"></div>
+    </div>
+  </main>
+
+  <script src="/brand/components/edopi-motion-kit.js"></script>
+  <script src="/brand/components/adapters/three-adapter.js"></script>
+  <script type="module">
+    import * as THREE from "/node_modules/three/build/three.module.js";
+    window.THREE = THREE;
+
+    const scene = EDOPI.createScene({
+      compositionId: "fixture-three-scene",
+      fps: 30,
+      durationFrames: 150,
+      cues: {
+        S04_ROTATE: { startFrame: 0, endFrame: 149 },
+      },
+      onFrame(frame, ctx) {
+        const p = ctx.cueProgress("S04_ROTATE");
+        ctx.camera.panTo({ x: 0, y: 0, scale: 1 + 0.02 * p, rotateZ: 0 });
+      },
+    });
+
+    let anatomicalMesh = null;
+    scene.ctx.useThree(
+      "#three-stage-container",
+      { width: 540, height: 960 },
+      function ({ THREE: T, scene: threeScene, camera }) {
+        camera.position.z = 5;
+        if (T && typeof T.BoxGeometry === "function" && typeof T.MeshBasicMaterial === "function") {
+          const geom = new T.BoxGeometry(1.4, 1.4, 1.4);
+          const mat = new T.MeshBasicMaterial({ color: 0x1b8556 });
+          anatomicalMesh = new T.Mesh(geom, mat);
+        } else {
+          anatomicalMesh = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 } };
+        }
+        if (typeof threeScene.add === "function") {
+          threeScene.add(anatomicalMesh);
+        } else if (Array.isArray(threeScene.children)) {
+          threeScene.children.push(anatomicalMesh);
+        }
+      },
+      function ({ camera }, frame) {
+        const t = EDOPI.math.gentleInOut(frame / 149);
+        if (anatomicalMesh) {
+          anatomicalMesh.rotation.y = t * Math.PI * 2;
+          anatomicalMesh.rotation.x = 0.35 * Math.sin(t * Math.PI);
+          anatomicalMesh.position.y = 0.25 * Math.sin(t * Math.PI * 2);
+        }
+        if (camera && camera.position) {
+          camera.position.z = 5 - 0.6 * t;
+        }
+      }
+    );
+
+    scene.seek(0);
+  </script>
+</body>
+</html>

@@ -41,6 +41,14 @@ class FramesTest(unittest.TestCase):
 
         self.assertIn("<path", front.body())
 
+    def test_motion_helpers_hold_their_ends(self) -> None:
+        from tools.frame_kit import motion as m
+
+        self.assertEqual([m.ease(t, 1, 2) for t in (0, 1, 1.5, 2, 9)], [0, 0, .5, 1, 1])
+        self.assertEqual((m.mix((0, 10), (10, 20), .5), m.mix(0, 4, .25)), ((5, 15), 1))
+        self.assertEqual(m.pop(0, 1, 5, 5, "<x/>"), "")  # chưa tới giây hiện
+        self.assertIn("scale(1.000)", m.pop(9, 1, 5, 5, "<x/>"))
+
 
 if __name__ == "__main__":
     unittest.main()

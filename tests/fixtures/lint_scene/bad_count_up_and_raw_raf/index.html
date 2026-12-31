@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>S03 Bad Count Up and Raw rAF</title>
+  <link rel="stylesheet" href="../../../../brand/components/edopi-tokens.css" />
+  <script src="../../../../brand/components/edopi-motion-kit.js"></script>
+</head>
+<body>
+  <main class="edopi-scene">
+    <div class="edopi-camera-rig"></div>
+  </main>
+  <script>
+    function counter(frame, target) {
+      return Math.round((frame / 60) * target);
+    }
+
+    const metric = EDOPI.blocks.clinicalMetric({
+      claimId: "C05",
+      voiceCueId: "S03_CUE_METRIC_01",
+      label: "Kích thước",
+      value: "13 × 12",
+      unit: "mm",
+      countUp: true
+    });
+
+    const rawRenderer = new THREE.WebGLRenderer({ antialias: true });
+    const jitter = Math.random();
+    requestAnimationFrame(() => {});
+    setTimeout(() => {}, 100);
+
+    EDOPI.createScene({
+      compositionId: "s03-bad-raf",
+      fps: 30,
+      durationFrames: 180,
+      onFrame(frame, ctx) {
+        ctx.camera.panTo({ x: jitter, y: counter(frame, 13), scale: 1 });
+        metric.reveal(1);
+      }
+    });
+  </script>
+</body>
+</html>

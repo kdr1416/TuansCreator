@@ -22,7 +22,7 @@ Chung: `id` `type` `segment` `start` `end` `claimIds` `note` (hiện thành dòn
 
 | `type` | Trường riêng |
 | --- | --- |
-| `text` | `text` (`*đỏ*`), `lead`, `motion`, `say`, `pairWith`, `holdUntil`, `top` 120–1100 (260), `size` 60–160, `variant`: `"number"`, `mark`: `x` `check` `warn`, `split`: `"word"`, `list` (cần `\n`), `oneLine`, `keepCaptions`, `hotAt` (cũ, dùng `say`) |
+| `text` | `text` (`*đỏ*`), `lead`, `motion`, `say`, `pairWith`, `holdUntil`, `top` 120–1100 (260), `size` 60–160, `variant`: `"number"`, `mark`: `x` `check` `warn` `implant`, `split`: `"word"`, `list` (cần `\n`; kèm `mark: "implant"` = túi ngực có dấu ? cạnh đúng 3 dòng thể tích, độ nhô, đường kính; bỏ qua `size`), `oneLine`, `keepCaptions`, `hotAt` (cũ, dùng `say`) |
 | `broll` | `assetId`, `zoom`, `sourceIn`, `fadeIn`, `fadeOut`, `enter`: `iris` `push` `pop` `split` (`float` cho PNG nền trong), `tone` 0.5–1, `box`, `fill`: `"blur"`, `holdSec` |
 | `fx` | `fx`, `say` hoặc `start`/`end`, `box` [x, y, w, h] % (`spotlight`), `top` (`stars`) |
 | `annotation` | `shape`: `circle` `arrow`, `box` hoặc `path` |

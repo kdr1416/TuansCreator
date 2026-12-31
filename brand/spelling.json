@@ -1,0 +1,7 @@
+{
+  "note": "Chữ ASR hay ghi sai trong lời footage (sai → đúng). lint_edit cảnh báo TRANSCRIPT_SPELLING; người soát quyết. Thêm cặp mới khi Owner bắt lỗi.",
+  "pairs": {
+    "sệ": "xệ",
+    "bụt": "bụp"
+  }
+}

@@ -185,6 +185,16 @@ class BuildEditTest(unittest.TestCase):
         self.edit["overlays"][1].update(motion="pop", text="Không đau\n*không nghỉ*", list=True)
         del self.edit["overlays"][1]["mark"]
         self.assertTrue(self.build()["overlays"][1]["list"])
+        self.edit["overlays"][1]["mark"] = "implant"  # one row per size: volume, projection, diameter
+        with self.assertRaises(ValueError):  # two rows
+            self.build()
+        self.edit["overlays"][1]["text"] = "Thể tích\nĐộ nhô\nĐường kính"
+        self.assertEqual(self.build()["overlays"][1]["mark"], "implant")
+        del self.edit["overlays"][1]["list"]
+        with self.assertRaises(ValueError):
+            self.build()
+        del self.edit["overlays"][1]["mark"]
+        self.edit["overlays"][1]["list"] = True
         self.edit["overlays"][1]["text"] = "Không đau"  # a checklist needs rows
         with self.assertRaises(ValueError):
             self.build()

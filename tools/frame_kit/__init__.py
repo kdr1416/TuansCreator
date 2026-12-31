@@ -77,7 +77,7 @@ NIP = lambda x, y: f'<path d="M{x} {y-22} q34 4 34 22 q0 18 -34 22" fill="#C98F7
 
 def chest(h=1200):
     ribs = "".join(f'<ellipse cx="120" cy="{y}" rx="34" ry="52" fill="#F1E7D6" stroke="#A89878" stroke-width="4"/>' for y in range(120, h, 150))
-    fibres = "".join(f'<path d="M196 {y} q40 30 58 80" stroke="#A44A3E" stroke-width="3" fill="none" opacity=".45"/>' for y in range(150, 1000, 55))
+    fibres = "".join(f'<path d="M196 {y} q40 30 58 80" stroke="#A44A3E" stroke-width="3" fill="none" opacity=".45"/>' for y in range(150, 921, 55))
     return (f'<rect x="0" y="0" width="190" height="{h}" fill="#E6D8C1"/>{ribs}'
             f'<path d="M186 60 C246 140 262 500 256 1000 L186 1000 Z" fill="url(#musc)"/>{fibres}')
 

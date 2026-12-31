@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Nondeterministic Negative Control Fixture</title>
+  <link rel="stylesheet" href="/brand/components/edopi-tokens.css" />
+</head>
+<body>
+  <main class="edopi-scene" id="scene-root">
+    <div class="edopi-camera-rig">
+      <div id="drifting-box" style="width: 120px; height: 120px; background: #1B8556; color: #FFFFFF; font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center; transform: translate3d(0px, 0px, 0);">0</div>
+    </div>
+  </main>
+
+  <script src="/brand/components/edopi-motion-kit.js"></script>
+  <script>
+    (function () {
+      // Intentional bug: accumulated mutable state across seeks violates seek determinism
+      let accumulatedX = 0;
+      const box = document.getElementById("drifting-box");
+
+      EDOPI.createScene({
+        compositionId: "fixture-nondeterministic-scene",
+        fps: 30,
+        durationFrames: 150,
+        onFrame(frame) {
+          accumulatedX += 5;
+          box.style.transform = `translate3d(${(frame + accumulatedX).toFixed(2)}px, 0px, 0)`;
+          box.setAttribute("data-accumulated", String(accumulatedX));
+          box.textContent = String(accumulatedX);
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

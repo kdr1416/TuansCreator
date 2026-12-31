@@ -84,7 +84,7 @@ ANIM_ICONS = ("clock", "battery")
 FRAME_FX = ("mono", "invert", "alert", "speedlines", "punchzoom", "shake", "glitch", "shockwave", "warmglow", "sunrays", "heartbeat", "shine", "softring", "hearts", "stars", "chroma", "cinebars", "dolly", "ghost", "focuspull", "spotlight", "lightleak")
 STYLE_MOTION = ("sparkle", "burst", "spam", "drop", "reveal", "stamp", "snap", "highlight", "countup", *MEANING_MOTION)
 PUNCHY_LINE = ("pop", "drop", "reveal", "stamp", "snap")  # Punchy.tsx PunchyLine: hotAt / split apply to these
-MARKS = ("x", "check", "warn")
+MARKS = ("x", "check", "warn", "implant")
 SPEEDLINES_SEC = (2.0, 5.0)  # Owner 03/12/2026: speed lines run with the accent text, 2–5s
 BROLL_FADE_FRAMES = 7  # = BROLL_FADE in Overlays.tsx
 ENTER_SETTLE_FRAMES = 24  # iris/push/pop spring settles in ~24 frames; a dissolved-in step must wait for it
@@ -273,6 +273,8 @@ def build_props(episode_id: str) -> dict[str, Any]:
         if ov.get("mark"):  # badge after the accent words (Punchy.tsx)
             if ov["type"] != "text" or "mark" not in effects:
                 raise ValueError(f"{ov['id']}: 'mark' needs a text accent and a style that enables it")
+            if ov["mark"] == "implant" and not (ov.get("list") and str(ov["text"]).count("\n") == 2):
+                raise ValueError(f"{ov['id']}: mark \"implant\" needs 3 'list' rows: volume, projection, diameter")
             item["mark"] = _fx(ov["mark"], MARKS, ov["id"])
         if ov["type"] == "review":  # customer quote card (Mood.tsx ReviewCard); style must enable it
             if "review" not in effects or not ov.get("text"):

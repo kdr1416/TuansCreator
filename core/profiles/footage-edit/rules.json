@@ -11,6 +11,7 @@
     "zoom_warn": 1.2,
     "zoom_max": 1.5,
     "sfx_min_gap_sec": 0.8,
+    "sfx_kind_max": { "thud": 2, "kick": 3, "bass": 1 },
     "broll_hold_min_sec": 1.0,
     "broll_footage_gap_min_sec": 2.5,
     "broll_static_max_sec": 3.0

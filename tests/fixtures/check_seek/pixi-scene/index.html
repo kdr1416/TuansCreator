@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>PixiJS Adapter Deterministic Seek Fixture</title>
+  <link rel="stylesheet" href="/brand/components/edopi-tokens.css" />
+</head>
+<body>
+  <main class="edopi-scene" id="scene-root">
+    <div class="edopi-camera-rig">
+      <div id="pixi-stage-container"></div>
+    </div>
+  </main>
+
+  <script src="/brand/components/edopi-motion-kit.js"></script>
+  <script src="/node_modules/pixi.js/dist/pixi.min.js"></script>
+  <script src="/brand/components/adapters/pixi-adapter.js"></script>
+  <script>
+    (function () {
+      const scene = EDOPI.createScene({
+        compositionId: "fixture-pixi-scene",
+        fps: 30,
+        durationFrames: 150,
+        cues: {
+          S03_LOUPE: { startFrame: 0, endFrame: 149 },
+        },
+        onFrame(frame, ctx) {
+          const p = ctx.cueProgress("S03_LOUPE");
+          ctx.camera.panTo({ x: 8 * p, y: 0, scale: 1, rotateZ: 0 });
+        },
+      });
+
+      let loupeNode = null;
+      scene.ctx.usePixi(
+        "#pixi-stage-container",
+        { width: 540, height: 960 },
+        function (app) {
+          loupeNode = {
+            x: 270,
+            y: 480,
+            scale: { x: 1, y: 1 },
+            rotation: 0,
+            alpha: 1,
+          };
+          if (app.stage && Array.isArray(app.stage.children)) {
+            app.stage.children.push(loupeNode);
+          }
+        },
+        function (_app, frame) {
+          if (!loupeNode) return;
+          const t = EDOPI.math.smoothOut(frame / 149);
+          loupeNode.x = 180 + 180 * t;
+          loupeNode.y = 420 + 120 * Math.sin(t * Math.PI);
+          loupeNode.scale.x = 1 + 0.35 * t;
+          loupeNode.scale.y = 1 + 0.35 * t;
+          loupeNode.rotation = t * 0.5;
+          loupeNode.alpha = 0.65 + 0.35 * t;
+        }
+      );
+
+      scene.seek(0);
+    })();
+  </script>
+</body>
+</html>

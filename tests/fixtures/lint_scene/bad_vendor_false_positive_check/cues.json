@@ -1,0 +1,16 @@
+{
+  "sceneId": "S03",
+  "fps": 30,
+  "durationFrames": 180,
+  "holdStartFrame": 145,
+  "holdFrames": 35,
+  "cues": [
+    {
+      "voiceCueId": "S03_CUE_METRIC_01",
+      "claimId": "C05",
+      "kind": "medical_metric",
+      "startFrame": 83,
+      "endFrame": 145
+    }
+  ]
+}

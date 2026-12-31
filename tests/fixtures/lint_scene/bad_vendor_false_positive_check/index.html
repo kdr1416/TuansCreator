@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>S03 Vendor Scope Boundary Check</title>
+  <link rel="stylesheet" href="../../../../brand/components/edopi-tokens.css" />
+  <script src="../../../../brand/components/edopi-motion-kit.js"></script>
+</head>
+<body>
+  <main class="edopi-scene">
+    <div class="edopi-camera-rig"></div>
+  </main>
+  <script>
+    const press = EDOPI.blocks.pressCard({
+      claimId: "C05",
+      assetId: "F02",
+      voiceCueId: "S03_CUE_METRIC_01",
+      headline: "Kết quả siêu âm"
+    });
+    const metric = EDOPI.blocks.clinicalMetric({
+      claimId: "C05",
+      voiceCueId: "S03_CUE_METRIC_01",
+      label: "Kích thước",
+      value: "13 × 12",
+      unit: "mm"
+    });
+    EDOPI.createScene({
+      compositionId: "s03-vendor-check",
+      fps: 30,
+      durationFrames: 180,
+      cues: {
+        S03_CUE_METRIC_01: [83, 145]
+      },
+      onFrame(frame, ctx) {
+        const p = ctx.cueProgress("S03_CUE_METRIC_01");
+        ctx.camera.panTo({ x: 0, y: -10 * p, scale: 1 });
+        press.setHighlight(p);
+        metric.reveal(p);
+      }
+    });
+  </script>
+</body>
+</html>

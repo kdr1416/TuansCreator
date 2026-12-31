@@ -24,7 +24,8 @@ from tools import build_edit, check_render, clean_episode, master_edit
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "engines" / "remotion"
-CHUNK, LANES, SPARE_GB = 450, 3, 3.0
+CHUNK, LANES, SPARE_GB = 250, 3, 3.0  # more chunks than lanes: a slow one does not run alone at the end
+CACHE = 1_000_000_000  # frame cache per lane; the default takes half of the free RAM, for each lane
 
 
 class RenderError(RuntimeError):
@@ -81,9 +82,11 @@ def remotion(args: list[str], log: Path) -> int:
 
 def render_chunk(bundle: Path, props: Path, out: Path, span: tuple[int, int], port: int, log: Path) -> None:
     want = span[1] - span[0] + 1
+    # gl=angle draws on the GPU: the software renderer needs about 5 s for one lightleak frame
     for _ in range(2):  # one retry: a browser that dies once should not cost the other chunks
         code = remotion(["render", str(bundle), "Episode", str(out), f"--props={props}", f"--frames={span[0]}-{span[1]}", "--muted",
-                         f"--port={port}", "--concurrency=2", "--timeout=90000", "--log=error"], log)
+                         f"--port={port}", "--concurrency=2", "--gl=angle", f"--offthreadvideo-cache-size-in-bytes={CACHE}",
+                         "--timeout=90000", "--log=error"], log)
         if code == 0 and out.is_file() and frames_of(out) == want:
             return
     raise RenderError(f"frames {span[0]}-{span[1]} failed twice, see {log}")

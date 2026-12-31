@@ -3,6 +3,7 @@
 ## Chưa phát hành (25/12/2026) — tách luật hiệu ứng và hình minh hoạ
 
 - Thêm `rules/effects` (chuyển từ hai style footage-edit) và `rules/illustration` (chuyển từ `rules/broll`, thêm tiêu chí chất lượng animation và danh sách cảnh `anim`).
+- `rules/sfx`: giới hạn số lần dùng thụp trầm nặng, kick và bass ngắn trong một video (Owner 30/12/2026, lint chặn).
 - `AGENTS.md` có bảng "Sửa gì đọc nấy"; bỏ phần lặp giữa `STYLE.md`, `rules/broll`, `rules/privacy` và luật cứng core.
 
 ## 0.1.0 (09/12/2026) — tách luật theo miền

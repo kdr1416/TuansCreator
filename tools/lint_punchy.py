@@ -61,8 +61,8 @@ def check_style_effects(
             counts.setdefault(name, []).append(where)
         if ov.get("type") == "fx" and ov.get("fx") not in FX_TYPES:
             block("EDIT_SCHEMA", f"{where}: fx must be one of {', '.join(FX_TYPES)}.")
-        if ov.get("mark") is not None and (ov.get("type") != "text" or ov["mark"] not in ("x", "check", "warn")):
-            block("EDIT_SCHEMA", f"{where}: 'mark' (x | check | warn) only goes on a text accent.")
+        if ov.get("mark") is not None and (ov.get("type") != "text" or ov["mark"] not in ("x", "check", "warn", "implant")):
+            block("EDIT_SCHEMA", f"{where}: 'mark' (x | check | warn | implant) only goes on a text accent.")
         name = ov.get("fx") if ov.get("type") == "fx" else ov.get("motion")
         if name in MAX_LEN and end - start > MAX_LEN[name] + 1e-6:
             warn("FX_LENGTH", f"{where}: {name} runs {end - start:.1f}s (> {MAX_LEN[name]}s).")

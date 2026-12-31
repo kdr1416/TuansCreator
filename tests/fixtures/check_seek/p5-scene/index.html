@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>p5.js Adapter Deterministic Seek Fixture</title>
+  <link rel="stylesheet" href="/brand/components/edopi-tokens.css" />
+</head>
+<body>
+  <main class="edopi-scene" id="scene-root">
+    <div class="edopi-camera-rig">
+      <div class="edopi-schematic-badge">ILLUSTRATION / SCHEMATIC</div>
+      <div id="p5-stage-container"></div>
+    </div>
+  </main>
+
+  <script src="/brand/components/edopi-motion-kit.js"></script>
+  <script src="/node_modules/p5/lib/p5.min.js"></script>
+  <script src="/brand/components/adapters/p5-adapter.js"></script>
+  <script>
+    (function () {
+      const scene = EDOPI.createScene({
+        compositionId: "fixture-p5-scene",
+        fps: 30,
+        durationFrames: 150,
+        cues: {
+          S05_FLOW: { startFrame: 0, endFrame: 149 },
+        },
+        onFrame(frame, ctx) {
+          const p = ctx.cueProgress("S05_FLOW");
+          ctx.camera.panTo({ x: 0, y: -6 * p, scale: 1, rotateZ: 0 });
+        },
+      });
+
+      scene.ctx.useP5(
+        "#p5-stage-container",
+        { seed: 20261120 },
+        function (p) {
+          p.createCanvas(540, 960);
+        },
+        function (p, frame) {
+          p.clear();
+          p.background("#F4FAF6");
+          p.noStroke();
+          const t = frame / 149;
+          for (let i = 0; i < 16; i += 1) {
+            const jitterX = p.random(-12, 12);
+            const jitterY = p.random(-12, 12);
+            const x = 90 + ((i * 29 + frame * 2) % 360) + jitterX;
+            const y = 260 + Math.sin(t * Math.PI * 2 + i * 0.6) * 80 + jitterY;
+            const d = 14 + (i % 4) * 4;
+            p.fill(i % 3 === 0 ? "#F5A524" : "#1B8556");
+            p.circle(x, y, d);
+          }
+        }
+      );
+
+      scene.seek(0);
+    })();
+  </script>
+</body>
+</html>

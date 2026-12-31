@@ -109,6 +109,9 @@ __pycache__/
 /tools/*
 !/tools/*.py
 !/tools/*.mjs
+# Owner 2026-12-31: GenBridge stays on this machine only, not on GitHub.
+/tools/genbridge.py
+/tests/test_genbridge.py
 !/tools/frame_kit/
 !/tools/frame_kit/*.py
 
@@ -136,3 +139,13 @@ __pycache__/
 !/engines/remotion/remotion.config.ts
 !/engines/remotion/scripts/
 !/engines/remotion/src/
+
+# A fresh clone needs these small files to install and test. Voice fixtures (align_voice) stay out: they are episode audio.
+!/package.json
+!/package-lock.json
+!/brand/spelling.json
+!/tests/fixtures/
+/tests/fixtures/*
+!/tests/fixtures/check_seek/
+!/tests/fixtures/lint_scene/
+!/tests/fixtures/lint_scene/*/node_modules/

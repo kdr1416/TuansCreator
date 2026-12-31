@@ -11,7 +11,7 @@ Góp ý sửa nhỏ: chỉ đọc file ở dòng tương ứng, không đọc l�
 | --- | --- |
 | Cắt ghép, điểm cắt tiếng | [cut-audio](rules/cut-audio.md) |
 | Phụ đề | [captions](rules/captions.md) |
-| Chữ nhấn, icon, lower-third | [accents](rules/accents.md); đổi chuyển động: [text-emphasis-motion](../core/skills/video-build/references/text-emphasis-motion.md) |
+| Chữ nhấn, icon, lower-third | [accents](rules/accents.md); dựng mới hoặc đổi chuyển động: [text-emphasis-motion](../core/skills/video-build/references/text-emphasis-motion.md) |
 | Hiệu ứng video, chuyển cảnh | [effects](rules/effects.md) |
 | Chọn B-roll, nhịp B-roll | [broll](rules/broll.md) |
 | Hình minh hoạ, animation | [illustration](rules/illustration.md) |

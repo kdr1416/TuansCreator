@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Core Motion Kit Deterministic Seek Fixture</title>
+  <link rel="stylesheet" href="/brand/components/edopi-tokens.css" />
+</head>
+<body>
+  <main class="edopi-scene" id="scene-root">
+    <div class="edopi-camera-rig">
+      <div id="metric-slot"></div>
+      <div id="press-slot"></div>
+      <div id="schematic-slot"></div>
+      <div id="caption-slot"></div>
+    </div>
+  </main>
+
+  <script src="/brand/components/edopi-motion-kit.js"></script>
+  <script>
+    (function () {
+      const metricSlot = document.getElementById("metric-slot");
+      const pressSlot = document.getElementById("press-slot");
+      const schematicSlot = document.getElementById("schematic-slot");
+      const captionSlot = document.getElementById("caption-slot");
+
+      const metricEl = EDOPI.blocks.clinicalMetric({
+        claimId: "C01",
+        voiceCueId: "S01_M1",
+        label: "Tỉ lệ tái khám đúng hẹn",
+        value: "86",
+        unit: "%",
+        sublabel: "Nhóm theo dõi định kỳ",
+        source: "EDOPI Clinical Summary 2026",
+      });
+      metricSlot.appendChild(metricEl);
+
+      const pressEl = EDOPI.blocks.pressCard({
+        claimId: "C02",
+        assetId: "A01",
+        voiceCueId: "S01_P1",
+        outlet: "Bản tin Y khoa",
+        url: "edopi.vn/tai-kham",
+        headline: "Theo dõi định kỳ giúp phát hiện sớm biến chứng",
+        excerpt: "Kiểm tra lại chỉ số sau 14 ngày điều trị giúp điều chỉnh phác đồ kịp thời.",
+        highlightPhrase: "phát hiện sớm biến chứng",
+      });
+      pressSlot.appendChild(pressEl);
+
+      const schematicEl = EDOPI.blocks.schematicStage({
+        claimId: "C03",
+        voiceCueId: "S01_S1",
+        title: "Sơ đồ kiểm tra định kỳ",
+        svgContent:
+          '<svg viewBox="0 0 400 200" width="400" height="200">' +
+          '<path id="guide-stroke" data-stroke-length="320" d="M 20 100 L 380 100" stroke="#1B8556" stroke-width="4" fill="none" />' +
+          '<circle id="pulse-ring" cx="200" cy="100" r="14" stroke="#F5A524" stroke-width="3" fill="none" />' +
+          "</svg>",
+      });
+      schematicSlot.appendChild(schematicEl);
+
+      const captionEl = EDOPI.blocks.captionBar({
+        segments: [
+          {
+            claimId: "C01",
+            voiceCueId: "S01_M1",
+            startFrame: 0,
+            endFrame: 59,
+            text: "Tái khám đúng hẹn giúp đánh giá đáp ứng điều trị.",
+          },
+          {
+            claimId: "C02",
+            voiceCueId: "S01_P1",
+            startFrame: 60,
+            endFrame: 149,
+            text: "Phát hiện sớm các dấu hiệu bất thường ngay trong giai đoạn đầu.",
+          },
+        ],
+      });
+      captionSlot.appendChild(captionEl);
+
+      EDOPI.createScene({
+        compositionId: "fixture-core-scene",
+        fps: 30,
+        durationFrames: 150,
+        cues: {
+          S01_M1: { startFrame: 0, endFrame: 60 },
+          S01_P1: { startFrame: 45, endFrame: 110 },
+          S01_S1: { startFrame: 20, endFrame: 140 },
+        },
+        onFrame(frame, ctx) {
+          const pMetric = ctx.cueProgress("S01_M1");
+          const pPress = ctx.cueProgress("S01_P1");
+          const pStroke = ctx.cueProgress("S01_S1");
+
+          ctx.camera.panTo({
+            x: -18 * pPress,
+            y: -12 * pMetric,
+            scale: 1 + 0.04 * pStroke,
+            rotateZ: 0,
+          });
+          metricEl.reveal(pMetric);
+          pressEl.setHighlight(pPress);
+          ctx.drawStroke("#guide-stroke", pStroke);
+          ctx.radarPulse("#pulse-ring", frame, { periodFrames: 45 });
+          captionEl.atFrame(frame);
+        },
+      });
+    })();
+  </script>
+</body>
+</html>

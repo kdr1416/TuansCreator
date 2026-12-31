@@ -52,7 +52,7 @@ Chung: `id` `type` `segment` `start` `end` `claimIds` `note` (hiện thành dòn
 
 | `type` | Trường riêng |
 | --- | --- |
-| `text` | `text` (`*đỏ*`), `lead`, `motion`, `say`, `pairWith`, `holdUntil`, `top` 120–1100 (260), `size` 60–160, `variant`: `"number"`, `mark`: {names(B.MARKS)}, `split`: `"word"`, `list` (cần `\\n`), `oneLine`, `keepCaptions`, `hotAt` (cũ, dùng `say`) |
+| `text` | `text` (`*đỏ*`), `lead`, `motion`, `say`, `pairWith`, `holdUntil`, `top` 120–1100 (260), `size` 60–160, `variant`: `"number"`, `mark`: {names(B.MARKS)}, `split`: `"word"`, `list` (cần `\\n`; kèm `mark: "implant"` = túi ngực có dấu ? cạnh đúng 3 dòng thể tích, độ nhô, đường kính; bỏ qua `size`), `oneLine`, `keepCaptions`, `hotAt` (cũ, dùng `say`) |
 | `broll` | `assetId`, `zoom`, `sourceIn`, `fadeIn`, `fadeOut`, `enter`: {names(B.BROLL_ENTER)} (`float` cho PNG nền trong), `tone` 0.5–1, `box`, `fill`: `"blur"`, `holdSec` |
 | `fx` | `fx`, `say` hoặc `start`/`end`, `box` [x, y, w, h] % (`spotlight`), `top` (`stars`) |
 | `annotation` | `shape`: {names(B.ANNOTATION_SHAPES)}, `box` hoặc `path` |

@@ -25,13 +25,16 @@ Captions with ``captionStyle.phrase`` (cards given by hand in ``captions``, "|" 
 from __future__ import annotations
 
 import re
+from functools import lru_cache
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
 CAPTION_FILLERS = {"á", "à", "ạ", "ờ", "ừ", "ừm", "dạ"}
 SPOKEN_FORMS = {"hông": "không", "hổng": "không"}  # colloquial spoken form -> written form a card may use
 NEGATIONS = {"không", "chưa", "đừng", "chẳng", "chả"}  # dropping one inside a card may flip the meaning
-WARNING_ISSUES = {"CAPTION_DROPPED"}  # planner issues lint reports as warnings (the rest block)
+# planner issues lint reports as warnings (the rest block)
+WARNING_ISSUES = {"CAPTION_DROPPED", "ACCENT_OVERLAP", "ACCENT_TAIL_ON_BROLL", "CAPTION_ON_ACCENT"}
 PATIENT = "BN:"  # card prefix: the patient speaks (drawn apart from the doctor, Episode.tsx)
 PHRASE_TAIL_SEC = 0.4  # a card or accent stays this long after its last word
 CARD_MIN_SEC = 1.2     # Owner 09/12/2026: every card and accent is readable for at least 1.2 s
@@ -42,6 +45,10 @@ MEANING_MOTION = ("stone", "warp", "press", "swell")  # accents that act out the
 OVERLAP_TOL_FRAMES = 2  # a word touching an accent edge by this much is not "under" it
 CAPTION_FONT = Path(__file__).resolve().parents[1] / "brand" / "fonts" / "bebas_neue" / "BebasNeuePro-Bold.otf"
 CAPTION_WIDTH = 936  # Episode.tsx caption bar: maxWidth 960 - 2 x 12 padding
+CAPTION_LINE = 1.04  # Episode.tsx caption line height
+CAPTION_SETTLE = 8   # Episode.tsx SETTLE: a card takes the place it will have this many frames after it starts
+ACCENT_FONT = CAPTION_FONT.parents[1] / "montserrat" / "Montserrat-wght.ttf"
+ACCENT_TOP = 260     # Overlays.tsx ACCENT_TOP
 _FONT: Any = None
 _PUNCT = re.compile(r"[^\w]+", re.UNICODE)
 
@@ -308,6 +315,53 @@ def caption_lines(text: str, size: int, width: int = CAPTION_WIDTH) -> int:
     return lines
 
 
+@lru_cache(maxsize=1)
+def _accent_font() -> Any:
+    try:
+        from PIL import ImageFont
+        font = ImageFont.truetype(str(ACCENT_FONT), 100)
+        font.set_variation_by_axes([900])
+        return font
+    except (ImportError, OSError):
+        return None
+
+
+def accent_box(ov: dict) -> tuple[float, float]:
+    """(top, bottom) px of a text accent, sized as Punchy.tsx does (fitSize, PunchyLine, CheckList).
+    shortcut: other motions (highlight, stack, meaning) are measured as a plain line; give them their own if lint errs."""
+    font, size0 = _accent_font(), float(ov.get("size") or 92)
+    top = float(ov["top"] if ov.get("top") is not None else ACCENT_TOP)
+
+    def wrap(rows: list[list[str]], size: float, badge: float, limit: int, scale: float, track: float) -> int:
+        lines = 0
+        for n, row in enumerate(rows):
+            x, lines = 0.0, lines + 1
+            wide = [((font.getlength(w) / 100 if font else len(w) * 0.72) * scale - len(w) * track) * size for w in row]
+            for w in wide + ([badge * size] if badge and n == len(rows) - 1 else []):
+                if x and x + size * 0.28 + w > limit:
+                    x, lines = w, lines + 1
+                else:
+                    x += (size * 0.28 if x else 0) + w
+        return lines
+
+    def fit(text: str, max_lines: int, badge: float) -> tuple[float, int]:
+        rows, size = [row.replace("*", "").upper().split() for row in text.split("\n")], size0
+        while wrap(rows, size, badge, 920, 1.04, 0) > max_lines and size > size0 * 0.6:
+            size *= 0.95
+        return size, wrap(rows, size, badge, 940, 1, 0.015)  # fitSize keeps a margin; the browser wraps at the real width
+
+    text = str(ov.get("text", ""))
+    if ov.get("mark") == "implant":
+        return top, top + 464  # ImplantList: the drawing is taller than its rows
+    if ov.get("list"):
+        rows = [row for row in text.split("\n") if row.strip()]
+        return top, top + sum(fit(row, 1, 1.2)[0] * 1.05 for row in rows) + (len(rows) - 1) * size0 * 0.2
+    badge = 1.15 if ov.get("mark") else 0
+    size, lines = fit(text, 1 if ov.get("lead") or ov.get("oneLine") else 2, badge)
+    height = size * (lines - 1 + max(1, badge)) + 6 * (lines - 1)
+    return top, top + height + (size0 * 0.6 if ov.get("lead") else 0)
+
+
 def _merge(a: tuple, b: tuple) -> tuple:
     i, text, spans, first, _, who, c0 = a
     _, text2, spans2, _, last, _, _ = b
@@ -400,7 +454,7 @@ def plan(edit: dict, transcript: dict, fps: int) -> dict[str, Any]:
         t_out += t_end - t_in
     overlays, issues = resolve_accents(edit, seg_words, fps)
     hold_to_cut(edit, overlays)
-    hold_on_broll(overlays, starts, fps)
+    held = hold_on_broll(overlays, starts, fps)
     result: dict[str, Any] = {"overlays": overlays, "captions": None, "issues": issues, "segWords": seg_words}
     cap = edit.get("captionStyle") or {}
     if not cap.get("phrase"):
@@ -433,7 +487,50 @@ def plan(edit: dict, transcript: dict, fps: int) -> dict[str, Any]:
         issues += more
     result["captions"] = captions
     fit_to_captions(overlays, captions, starts, fps)
+    issues += text_overlaps(edit, overlays, captions, starts, fps)
+    for ov, a, b in held:
+        for seg in edit["segments"]:
+            said = [w["word"].strip() for w in seg_words[seg["id"]]
+                    if a <= frame(starts[seg["id"]] + w["start"] - float(seg["in"])) < b] if seg.get("captions") else []
+            if said and not ov.get("keepCaptions"):
+                issues.append(("ACCENT_TAIL_ON_BROLL", f"overlay {ov.get('id')}: only its tail runs into the B-roll, so it is held "
+                                                       f"{(b - a) / fps:.1f}s more and hides the caption '{' '.join(said)}' ({seg['id']}); "
+                                                       "start the B-roll after the accent."))
     return result
+
+
+def text_overlaps(edit: dict, overlays: list, captions: list[dict], starts: dict[str, float],
+                  fps: int) -> list[tuple[str, str]]:
+    """Text drawn on text: two accents, or a caption at its footage height (Episode.tsx Captions) on a keepCaptions accent.
+    An accent's last OVERLAP_TOL_FRAMES do not count: it is fading out."""
+    frame = lambda seconds: int(round(seconds * fps))  # noqa: E731
+    issues, cap = [], edit["captionStyle"]
+    timed = [(frame(starts[ov["segment"]] + ov["start"]), frame(starts[ov["segment"]] + ov["end"]), ov) for ov in overlays
+             if isinstance(ov, dict) and ov.get("segment") in starts
+             and isinstance(ov.get("start"), (int, float)) and isinstance(ov.get("end"), (int, float))]
+    texts = [(a, b, ov, *accent_box(ov)) for a, b, ov in timed if ov.get("type") == "text"]
+    for (a0, a1, a, at, ab), (b0, b1, b, bt, bb) in combinations(sorted(texts, key=lambda t: t[:2]), 2):
+        if b0 < a1 - OVERLAP_TOL_FRAMES and a0 < b1 and bt < ab and at < bb:
+            issues.append(("ACCENT_OVERLAP", f"overlay {b.get('id')}: comes in {(min(a1, b1) - b0) / fps:.2f}s before {a.get('id')} leaves, "
+                                             "in the same place; end that one earlier (holdUntil?) or move one ('top')."))
+    if not cap.get("top") or cap.get("yieldTo") or cap.get("dodge") or edit.get("aroll") == "audio":
+        return issues  # the caption hides, or always sits in the bottom zone
+    full = [(a, b) for a, b, ov in timed if not ov.get("box") and (
+        ov.get("type") == "broll" or ov.get("type") == "anim" and ov.get("scene") in ("breast", "implant"))]
+    tops = {s["id"]: s.get("captionTop") for s in edit["segments"]}
+    size = int(cap.get("size", 72))
+    for c in captions:
+        bottom = int(tops[c["voiceCueId"].rsplit("_C", 1)[0]] or cap["top"])
+        top = bottom - caption_lines(c["text"], size) * size * CAPTION_LINE
+        settled = min(c["startFrame"] + CAPTION_SETTLE, c["endFrame"])
+        for a0, a1, ov, at, ab in texts:
+            if ov.get("keepCaptions") and at < bottom and top < ab and any(
+                    not any(x <= max(f, settled) < y for x, y in full)
+                    for f in range(max(a0, c["startFrame"]), min(a1 - OVERLAP_TOL_FRAMES, c["endFrame"] + 1))):
+                issues.append(("CAPTION_ON_ACCENT", f"overlay {ov.get('id')}: caption '{c['text']}' is at its footage height (y {top:.0f}–{bottom}) "
+                                                    f"while the accent is still up (y {at:.0f}–{ab:.0f}); end the accent earlier or set "
+                                                    "the segment's 'captionTop'."))
+    return issues
 
 
 def hold_to_cut(edit: dict, overlays: list) -> None:
@@ -444,17 +541,27 @@ def hold_to_cut(edit: dict, overlays: list) -> None:
             ov["end"] = length[ov["segment"]]
 
 
-def hold_on_broll(overlays: list, starts: dict[str, float], fps: int) -> None:
+def hold_on_broll(overlays: list, starts: dict[str, float], fps: int) -> list[tuple[dict, int, int]]:
     """A text accent that shows over B-roll stays there >= ACCENT_MIN_SEC, unless the next accent comes first
-    (Owner G4 12/12/2026: no flash of text as the B-roll cuts in)."""
+    (Owner G4 12/12/2026: no flash of text as the B-roll cuts in). Returns (accent, old end, new end) in frames where
+    only the accent's tail (ACCENT_TAIL_SEC) ran into the B-roll."""
     frame = lambda seconds: int(round(seconds * fps))  # noqa: E731
     timed = [ov for ov in overlays if isinstance(ov, dict) and ov.get("segment") in starts
              and isinstance(ov.get("start"), (int, float)) and isinstance(ov.get("end"), (int, float))]
     span = lambda ov: (frame(starts[ov["segment"]] + ov["start"]), frame(starts[ov["segment"]] + ov["end"]))  # noqa: E731
-    brolls = [span(ov) for ov in timed if ov.get("type") == "broll"]
+    takes: list[list] = []  # one clip running on across segments is one B-roll, not a new cut
+    for ov in sorted((ov for ov in timed if ov.get("type") == "broll"), key=span):
+        (b0, b1), clip = span(ov), ov.get("assetId")
+        origin = b0 - frame(float(ov.get("sourceIn") or 0))
+        if takes and takes[-1][2] == clip and abs(takes[-1][3] - origin) <= 1 and b0 <= takes[-1][1] + 1:
+            takes[-1][1] = max(takes[-1][1], b1)
+        else:
+            takes.append([b0, b1, clip, origin])
+    brolls = [(b0, b1) for b0, b1, *_ in takes]
     texts = [ov for ov in timed if ov.get("type") == "text"]
     accent_starts = [span(ov)[0] for ov in texts]
     need = frame(ACCENT_MIN_SEC)
+    held = []
     for ov in texts:
         a0, a1 = span(ov)
         for b0, b1 in brolls:
@@ -463,8 +570,11 @@ def hold_on_broll(overlays: list, starts: dict[str, float], fps: int) -> None:
             want = min(max(a0, b0) + need, b1)
             nxt = min((a for a in accent_starts if a0 < a < want), default=want)
             if min(want, nxt) > a1:
+                if a0 < b0 and a1 - b0 <= frame(ACCENT_TAIL_SEC):
+                    held.append((ov, a1, min(want, nxt)))
                 a1 = min(want, nxt)
                 ov["end"] = round(a1 / fps - starts[ov["segment"]], 3)
+    return held
 
 
 def fit_to_captions(overlays: list, captions: list[dict], starts: dict[str, float], fps: int) -> None:
@@ -487,8 +597,8 @@ def fit_to_captions(overlays: list, captions: list[dict], starts: dict[str, floa
         if nxt is None:  # nothing to give way to: keep the planned end
             continue
         nxt = min([nxt] + [a for a in accent_starts if a >= a1])
-        seg_end = min((frame(t) for t in starts.values() if t > seg_t), default=None)
-        if seg_end is not None and a1 <= seg_end:  # stay on its own shot, never run over the cut (Owner 10/12/2026)
+        seg_end = min((frame(t) for t in starts.values() if t > seg_t and frame(t) >= a1), default=None)
+        if seg_end is not None:  # stay on the shot it ends on, never run over the cut (Owner 10/12/2026)
             nxt = min(nxt, seg_end)
         if nxt > a1:
             ov["end"] = round(nxt / fps - seg_t, 3)

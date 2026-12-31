@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>S03 Good Adapter Scene</title>
+  <link rel="stylesheet" href="../../../../brand/components/edopi-tokens.css" />
+  <script src="../../../../brand/components/edopi-motion-kit.js"></script>
+  <script src="../../../../brand/components/adapters/paper-adapter.js"></script>
+</head>
+<body>
+  <main class="edopi-scene" data-composition-id="s03-good-adapter">
+    <div class="edopi-camera-rig">
+      <div id="stage-mount"></div>
+    </div>
+  </main>
+  <script>
+    const mount = document.querySelector("#stage-mount");
+    const schematic = EDOPI.blocks.schematicStage({
+      claimId: "C05",
+      voiceCueId: "S03_CUE_METRIC_01",
+      title: "Sơ đồ minh họa kích thước tổn thương",
+      badge: "ILLUSTRATION / SCHEMATIC",
+      svgContent: '<svg viewBox="0 0 200 200"><circle id="lesion-ring" cx="100" cy="100" r="24" /></svg>'
+    });
+    const metric = EDOPI.blocks.clinicalMetric({
+      claimId: "C05",
+      voiceCueId: "S03_CUE_METRIC_01",
+      label: "Kích thước trên siêu âm",
+      value: "13 × 12",
+      unit: "mm"
+    });
+    mount.appendChild(schematic);
+    mount.appendChild(metric);
+
+    const scene = EDOPI.createScene({
+      compositionId: "s03-good-adapter",
+      rootSelector: "main",
+      fps: 30,
+      durationFrames: 180,
+      cues: {
+        S03_CUE_METRIC_01: { startFrame: 83, endFrame: 145 }
+      },
+      onFrame(frame, ctx) {
+        const p = ctx.cueProgress("S03_CUE_METRIC_01");
+        ctx.camera.panTo({ x: 0, y: -8 * p, scale: 1 + 0.02 * p, rotateZ: 0 });
+        ctx.drawStroke("#lesion-ring", p);
+        ctx.radarPulse("#lesion-ring", frame, { periodFrames: 45 });
+        metric.reveal(p);
+      }
+    });
+
+    scene.ctx.usePaper(
+      "#stage-mount",
+      (scope) => {
+        scope.view.autoUpdate = false;
+      },
+      (_scope, _frame) => {}
+    );
+  </script>
+</body>
+</html>

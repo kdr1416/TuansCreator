@@ -150,6 +150,52 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class TextOverlapTest(unittest.TestCase):
+    """Text on text, seen only in rendered frames until now (28/12/2026): judged on the planned frames."""
+    SAID = "chạm vào thấy mềm mại như là ngực thật"
+
+    def codes(self, overlays, captions=None):
+        words = [{"word": w, "start": 12.1 + 0.2 * i, "end": 12.3 + 0.2 * i} for i, w in enumerate(self.SAID.split())]
+        edit = {"captionStyle": {"phrase": True, "size": 86, "top": 450}, "overlays": overlays, "segments": [
+            {"id": "E01", "clip": "V1", "in": 10.0, "out": 12.0},
+            {"id": "E02", "clip": "V1", "in": 12.0, "out": 16.0, "captions": [captions or self.SAID]}]}
+        return [code for code, _ in plan_edit.plan(edit, {"clips": {"V1": {"words": words}}}, FPS)["issues"]]
+
+    @staticmethod
+    def text(oid, seg, start, end, **more):
+        return {"id": oid, "type": "text", "segment": seg, "text": "CON *MẮT*", "start": start, "end": end, **more}
+
+    def test_two_accents_in_the_same_place(self):
+        broll = {"id": "B", "type": "broll", "segment": "E02", "start": 0.0, "end": 4.0}
+        a = self.text("A", "E02", 0.0, 2.0, keepCaptions=True)
+        for b, want in ((self.text("N", "E02", 1.5, 3.5, keepCaptions=True), ["ACCENT_OVERLAP"]),
+                        (self.text("N", "E02", 1.5, 3.5, keepCaptions=True, top=600), []),
+                        (self.text("N", "E02", 2.0, 3.5, keepCaptions=True), [])):
+            self.assertEqual(self.codes([broll, a, b]), want)
+
+    def test_accent_box_wraps_where_the_browser_does(self):  # rendered frames: one line, not the two of fitSize's margin
+        self.assertEqual(plan_edit.accent_box({"text": "Con mắt *y chang*", "size": 88, "top": 190}), (190, 278))
+        self.assertEqual(plan_edit.accent_box({"text": "Chỉnh\ngóc ngoài", "size": 116, "top": 190}), (190, 428))
+
+    def test_caption_over_the_fading_accent_is_fine(self):
+        broll = {"id": "B", "type": "broll", "segment": "E02", "start": 0.0, "end": 0.1}
+        for end, want in ((2.16, []), (2.3, ["CAPTION_ON_ACCENT"])):  # the caption comes in at 2.1 s
+            self.assertEqual(self.codes([broll, self.text("A", "E01", 0.5, end, keepCaptions=True, top=190)]), want)
+
+    def test_accent_tail_held_over_broll_hides_its_captions(self):
+        broll = {"id": "B", "type": "broll", "segment": "E02", "start": 0.0, "end": 4.0}
+        self.assertEqual(self.codes([broll, self.text("A", "E01", 0.5, 2.1)]), ["ACCENT_TAIL_ON_BROLL"])
+        self.assertEqual(self.codes([broll, self.text("A", "E01", 0.5, 2.0)]), [])
+
+    def test_two_line_caption_after_broll_grows_into_the_accent(self):
+        def codes(broll_end, captions=None):
+            return self.codes([{"id": "B", "type": "broll", "segment": "E02", "start": 0.0, "end": broll_end},
+                               self.text("A", "E01", 0.5, 2.2, keepCaptions=True, top=190)], captions)
+        self.assertEqual(codes(0.2), ["CAPTION_ON_ACCENT"])
+        self.assertEqual(codes(0.2, "chạm vào thấy mềm mại"), [])  # one line stays below it
+        self.assertEqual(codes(4.0), [])  # over B-roll the caption sits in the bottom zone
+
+
 class FitAndSfxTest(unittest.TestCase):
     CAPS = [{"startFrame": 30, "endFrame": 59}, {"startFrame": 120, "endFrame": 149}]
 
@@ -169,11 +215,25 @@ class FitAndSfxTest(unittest.TestCase):
         plan_edit.fit_to_captions([ov], [{"startFrame": 150, "endFrame": 180}], {"E01": 0.0, "E02": 3.0}, FPS)
         self.assertEqual(ov["end"], 3.0)
 
+    def test_accent_across_a_cut_stops_at_the_next_cut(self):
+        ov = {"id": "O1", "type": "text", "segment": "E01", "start": 1.0, "end": 3.0}
+        plan_edit.fit_to_captions([ov], [{"startFrame": 135, "endFrame": 180}], {"E01": 0.0, "E02": 2.0, "E03": 4.0}, FPS)
+        self.assertEqual(ov["end"], 4.0)
+
     def test_accent_into_broll_stays_its_minimum_there(self):
         b = {"id": "B", "type": "broll", "segment": "E02", "start": 0.0, "end": 3.0}
         a = {"id": "A", "type": "text", "segment": "E01", "start": 1.0, "end": 2.2}
         plan_edit.hold_on_broll([a, b], {"E01": 0.0, "E02": 2.0}, FPS)
         self.assertEqual(a["end"], 3.2)  # 1.2 s over the B-roll
+
+    def test_one_clip_across_segments_is_one_broll(self):
+        b1 = {"id": "B1", "type": "broll", "segment": "E01", "assetId": "BR", "sourceIn": 0, "start": 0.5, "end": 2.0}
+        b2 = {"id": "B2", "type": "broll", "segment": "E02", "assetId": "BR", "sourceIn": 1.5, "start": 0.0, "end": 3.0}
+        a = {"id": "A", "type": "text", "segment": "E01", "start": 0.9, "end": 2.2}
+        plan_edit.hold_on_broll([a, b1, b2], {"E01": 0.0, "E02": 2.0}, FPS)
+        self.assertEqual(a["end"], 2.2)
+        plan_edit.hold_on_broll([a, b1, {**b2, "assetId": "BR9"}], {"E01": 0.0, "E02": 2.0}, FPS)
+        self.assertEqual(a["end"], 3.2)
 
     def test_accent_on_broll_gives_way_to_the_next_accent(self):
         b = {"id": "B", "type": "broll", "segment": "E02", "start": 0.0, "end": 3.0}

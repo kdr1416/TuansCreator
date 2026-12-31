@@ -122,7 +122,7 @@ const blockIn = (m: AccentMotion, t: number): React.CSSProperties => {
   }
   if (m === "reveal") { // soft wipe left -> right with a short slide, decelerating, no overshoot
     const p = interpolate(t, [0, 12], [0, 1], { ...clamp, easing: Easing.bezier(0.16, 1, 0.3, 1) });
-    return { clipPath: `inset(-30% ${((1 - p) * 100).toFixed(1)}% -30% -10%)`, transform: `translateX(${((1 - p) * -40).toFixed(1)}px)` };
+    return { clipPath: `inset(-30% ${((1 - p) * 110 - 10).toFixed(1)}% -30% -10%)`, transform: `translateX(${((1 - p) * -40).toFixed(1)}px)` };
   }
   if (m === "stamp") { // slams in from 2.2x with a tilt, shakes 4 frames on landing
     const sc = t < 3 ? interpolate(t, [0, 3], [2.2, 0.92], { ...clamp, easing: easeOut }) : interpolate(t, [3, 7], [0.92, 1], clamp);
@@ -208,6 +208,15 @@ const fitSize = (text: string, size: number, maxLines: number, badge: number): n
   }
   return size * 0.6;
 };
+// Size at which the row is IMPLANT_ROW_W wide, so short and long rows line up on both edges (ImplantList).
+const rowSize = (text: string): number => {
+  ctx = ctx ?? document.createElement("canvas").getContext("2d");
+  if (!ctx) return 90;
+  ctx.font = `900 100px ${FONT}`;
+  const words = tokens(text).map(([w]) => w.toLocaleUpperCase("vi"));
+  const wide = words.reduce((sum, w) => sum + ctx!.measureText(w).width - w.length * 1.5, 0) + (words.length - 1) * 28;
+  return Math.min(135, (100 * IMPLANT_ROW_W) / wide);
+};
 const wordCount = (text: string) => tokens(text).filter(([w]) => w !== "\n").length;
 
 export const TopThird: React.FC<{ children: React.ReactNode; opacity?: number }> = ({ children, opacity = 1 }) => (
@@ -221,9 +230,11 @@ export const TopThird: React.FC<{ children: React.ReactNode; opacity?: number }>
 // beats (frames from the overlay start, one per plain / *red* run) and leadAt: each part enters when it is said
 // (Owner 09/12/2026). hotAt (older episodes): plain runs enter at the start, *red* runs at hotAt.
 export const PunchyLine: React.FC<{ motion?: AccentMotion; text: string; dur: number; size?: number; lead?: string; hotAt?: number;
-  beats?: number[]; leadAt?: number; split?: "word"; oneLine?: boolean; mark?: "x" | "check"; warn?: boolean; list?: boolean }> =
-  ({ motion = "pop", text, dur, size: size0 = 92, lead, hotAt, beats, leadAt = 0, split, oneLine, mark, warn, list }) => {
+  beats?: number[]; leadAt?: number; split?: "word"; oneLine?: boolean; mark?: "x" | "check"; warn?: boolean; list?: boolean; implant?: boolean }> =
+  ({ motion = "pop", text, dur, size: size0 = 92, lead, hotAt, beats, leadAt = 0, split, oneLine, mark, warn, list, implant }) => {
   const f = useCurrentFrame();
+  useMontserrat(); // re-render once the font is in: fitSize measured the fallback on a new tab's first frame
+  if (list && implant) return <ImplantList text={text} dur={dur} beats={beats} />;
   if (list) return <CheckList text={text} dur={dur} size={size0} beats={beats} />;
   const at = lead ? leadAt + LEAD_GAP : 0;
   const hots = text.split(/(\*[^*]+\*)/).filter((p) => p.trim()).map((p) => p.startsWith("*"));
@@ -277,6 +288,70 @@ const CheckList: React.FC<{ text: string; dur: number; size: number; beats?: num
             </div>
           );
         })}
+      </div>
+    </TopThird>
+  );
+};
+// Implant list (Owner G2 29/12/2026: one 3-row accent with a "?" asset): an implant seen from the side with a red "?" on it,
+// beside 3 rows set to one width. Row order is fixed: volume (implant + "?"), projection (arrow below), diameter (arrow
+// behind); each enters when said. The implant sways slowly so the held card is not frozen.
+const IMPLANT_ROW_W = 560;
+const IMPLANT_BODY = "M34,14 C14,14 4,34 4,66 L4,334 C4,366 14,386 34,386 C64,386 100,380 140,362 C214,328 262,268 262,200 C262,132 214,72 140,38 C100,20 64,14 34,14 Z";
+const SizeArrow: React.FC<{ t: number; from: [number, number]; to: [number, number] }> = ({ t, from, to }) => {
+  const k = interpolate(t, [0, 9], [0, 1], { ...clamp, easing: easeOut });
+  if (k <= 0.02) return null;
+  const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+  const at = (p: [number, number]) => `${mid[0] + (p[0] - mid[0]) * k},${mid[1] + (p[1] - mid[1]) * k}`;
+  const d = `M${at(from)} L${at(to)}`;
+  return (
+    <>
+      <path d={d} stroke="#fff" strokeWidth={24} markerStart="url(#il-mw)" markerEnd="url(#il-mw)" />
+      <path d={d} stroke={GREEN} strokeWidth={12} markerStart="url(#il-mg)" markerEnd="url(#il-mg)" />
+    </>
+  );
+};
+const ImplantList: React.FC<{ text: string; dur: number; beats?: number[] }> = ({ text, dur, beats }) => {
+  const f = useCurrentFrame();
+  const rows = text.split("\n").map((r) => r.trim()).filter(Boolean);
+  const rowAt: number[] = [];
+  rows.forEach((_, k) => rowAt.push(Math.max(beats?.[k] ?? 0, k ? rowAt[k - 1] + ROW_GAP : 0)));
+  const ask = f - rowAt[0] - 4; // the "?" lands on the implant just after it
+  const head = (id: string, fill: string, grow: number) => (
+    <marker id={id} viewBox="0 0 10 10" refX={7} refY={5} markerUnits="userSpaceOnUse" markerWidth={44 + grow} markerHeight={44 + grow} orient="auto-start-reverse">
+      <path d="M1.4,1 L9,5 L1.4,9 Z" fill={fill} stroke={fill} strokeWidth={1.2} strokeLinejoin="round" />
+    </marker>
+  );
+  return (
+    <TopThird opacity={fadeOut(f, dur)}>
+      <div style={{ display: "flex", alignItems: "center", gap: 34 }}>
+        <svg viewBox="-70 -4 356 464" style={{ width: 356, height: 464, overflow: "visible", ...blockIn("pop", f - rowAt[0]) }}>
+          <defs>
+            <radialGradient id="il-gel" cx=".62" cy=".26" r=".95"><stop offset="0" stopColor="#FFFFFF" /><stop offset=".4" stopColor="#DCEBF5" /><stop offset=".78" stopColor="#A9CADF" /><stop offset="1" stopColor="#7FA9C4" /></radialGradient>
+            <linearGradient id="il-back" x1="0" x2="1"><stop offset="0" stopColor="#5E8AA6" stopOpacity=".55" /><stop offset=".22" stopColor="#5E8AA6" stopOpacity="0" /></linearGradient>
+            <clipPath id="il-clip"><path d={IMPLANT_BODY} /></clipPath>
+            {head("il-mw", "#fff", 18)}{head("il-mg", GREEN, 0)}
+          </defs>
+          <g transform={`rotate(${(-7 + 1.6 * Math.sin((f - rowAt[0]) / 14)).toFixed(2)} 130 200)`}>
+            <path d={IMPLANT_BODY} fill="#fff" stroke="#fff" strokeWidth={18} strokeLinejoin="round" style={{ filter: "drop-shadow(0 10px 14px rgba(0, 0, 0, 0.4))" }} />
+            <path d={IMPLANT_BODY} fill="url(#il-gel)" />
+            <g clipPath="url(#il-clip)">
+              <path d={IMPLANT_BODY} fill="url(#il-back)" />
+              <path d="M40,374 C150,362 240,290 250,196" fill="none" stroke="#fff" strokeWidth={16} opacity={0.55} style={{ filter: "blur(7px)" }} />
+            </g>
+            <path d={IMPLANT_BODY} fill="none" stroke="#5E8AA6" strokeWidth={5} />
+            <path d="M112,52 C166,76 204,112 222,158" fill="none" stroke="#fff" strokeWidth={15} strokeLinecap="round" />
+            <circle cx={230} cy={188} r={7.5} fill="#fff" />
+            <SizeArrow t={f - (rowAt[1] ?? Infinity)} from={[10, 430]} to={[256, 430]} />
+            <SizeArrow t={f - (rowAt[2] ?? Infinity)} from={[-44, 22]} to={[-44, 378]} />
+            <g transform={`translate(122 200) rotate(${interpolate(ask, [0, 5, 9], [-24, 17, 12], clamp).toFixed(1)}) scale(${ask < 0 ? 0 : popScale(ask).toFixed(3)})`}>
+              <text x={0} y={93} textAnchor="middle" fontFamily={FONT} fontWeight={900} fontSize={270} fill={RED} stroke="#fff" strokeWidth={20}
+                strokeLinejoin="round" paintOrder="stroke" style={{ filter: "drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3))" }}>?</text>
+            </g>
+          </g>
+        </svg>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", rowGap: 22, width: IMPLANT_ROW_W }}>
+          {rows.map((row, k) => <div key={k} style={{ whiteSpace: "nowrap", marginTop: k === 2 ? 20 : 0 /* the dot of "Ộ" */, ...blockIn("reveal", f - rowAt[k] - 2) }}><Words text={row} size={rowSize(row)} /></div>)}
+        </div>
       </div>
     </TopThird>
   );
