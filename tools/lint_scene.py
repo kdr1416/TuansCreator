@@ -16,7 +16,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from videocreator_harness.profile import load_profile_rules, read_profile
+from videocreator_harness import settings
+from videocreator_harness.profile import load_profile_rules, load_style_rules, merge_levels, read_profile, read_style
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -327,6 +328,16 @@ def lint_scene(
     profile, profile_error = read_profile(resolved_episode_path)
     profile_rules, rules_error = load_profile_rules(ROOT, profile)
     disabled_rules = set(profile_rules.get("lint_scene", {}).get("disabled", []))
+    style, style_error = read_style(resolved_episode_path)
+    style = None if style_error else style
+    style_rules = load_style_rules(ROOT, style, profile)[0] if style else {}
+    rules_file, numbers = f"core/profiles/{profile}/rules.json", None
+    if not rules_error:
+        try:
+            numbers = settings.load(ROOT, profile, style)
+        except ValueError as error:
+            rules_error, rules_file = str(error), str(error).split(": ")[0]
+    numbers = numbers or settings.load()
 
     claims_by_id = _load_claims(resolved_claims_path)
     assets_by_id = _load_assets(resolved_assets_path)
@@ -342,7 +353,7 @@ def lint_scene(
     if profile_error:
         blockers.append({"code": "INVALID_PROFILE", "file": "episode.json", "detail": profile_error})
     if rules_error:
-        blockers.append({"code": "PROFILE_RULES_INVALID", "file": f"core/profiles/{profile}/rules.json", "detail": rules_error})
+        blockers.append({"code": "PROFILE_RULES_INVALID", "file": rules_file, "detail": rules_error})
 
     # Load cues.json if present
     cues_path = scene_dir / "cues.json"
@@ -360,7 +371,7 @@ def lint_scene(
         except (OSError, json.JSONDecodeError) as exc:
             blockers.append(
                 {
-                    "code": "HOLD_DURATION_CHECK",
+                    "code": "CUES_INVALID",
                     "file": "cues.json",
                     "detail": f"Invalid cues.json: {exc}",
                 }
@@ -752,7 +763,7 @@ def lint_scene(
     # -------------------------------------------------------------------------
     if "HOLD_DURATION_CHECK" not in overridden_rules and isinstance(cues_data, dict):
         fps = int(cues_data.get("fps") or 30)
-        min_hold = round(0.8 * fps)  # Owner 2026-11-22: end hold 0.8–1.2s, as short as possible (D-2026-11-22-01)
+        min_hold = round(numbers["explainer"]["hold_sec"] * fps)  # Owner 2026-11-22: end hold 0.8–1.2s, as short as possible (D-2026-11-22-01)
         duration_frames = cues_data.get("durationFrames")
         hold_frames = cues_data.get("holdFrames")
         hold_start_frame = cues_data.get("holdStartFrame")
@@ -918,6 +929,11 @@ def lint_scene(
     if disabled_rules:
         blockers = [b for b in blockers if b.get("code") not in disabled_rules]
         warnings = [w for w in warnings if w.get("code") not in disabled_rules]
+    levels = merge_levels(profile_rules, style_rules)
+    if levels:
+        found = [(levels.get(i["code"], level), i) for level, items in (("block", blockers), ("warn", warnings)) for i in items]
+        blockers = [i for level, i in found if level == "block"]
+        warnings = [i for level, i in found if level == "warn"]
 
     if blockers:
         status = "blocked"

@@ -1,0 +1,142 @@
+[
+  {
+    "file": "core/WORKFLOW.md",
+    "old": "source_locator, review_note, medical_status, legal_status`. UTF-8 có BOM. Trạng thái `pending` → `approved` khi bác sĩ / pháp lý duyệt.",
+    "new": "source_locator, review_note`. UTF-8 có BOM. Dòng nào cũng phải có nguồn và chỗ trong nguồn."
+  },
+  {
+    "file": "core/skills/video-script/SKILL.md",
+    "old": "source_locator, review_note, medical_status, legal_status`. Trạng thái `pending` tới khi bác sĩ/pháp lý duyệt; đưa các điểm cần duyệt vào mục \"Mở\" của `decisions.md`.",
+    "new": "source_locator, review_note`. Dòng nào cũng phải có nguồn và chỗ trong nguồn; chưa có thì ghi vào mục \"Mở\" của `decisions.md` và đề xuất câu khác không cần con số đó."
+  },
+  {
+    "file": "core/skills/video-script/SKILL.md",
+    "old": "| Bác sĩ duyệt | Claim và cách đọc số | Câu **sau khi cắt** |",
+    "new": "| Người dùng xem | Claim và cách đọc số | Câu **sau khi cắt** |"
+  },
+  {
+    "file": "core/skills/video-voice/SKILL.md",
+    "old": "đưa vào danh sách treo cho bác sĩ. Chưa duyệt thì dừng.",
+    "new": "thì nghe riêng và đối chiếu với nguồn. `work.stops` không có \"hình mẫu\" thì tự nghe, tự duyệt rồi đi tiếp."
+  },
+  {
+    "file": "core/skills/video-look/SKILL.md",
+    "old": "Hình giải phẫu và bản đồ đưa vào danh sách treo cho bác sĩ/pháp lý ngay khi có frame, để duyệt trước G3.",
+    "new": "Hình giải phẫu và bản đồ phải đối chiếu với nguồn trước khi gửi; ghi nguồn cạnh hình."
+  },
+  {
+    "file": "core/skills/video-localize/SKILL.md",
+    "old": "Liệt kê chỗ cần bác sĩ/pháp lý (học vị, thuật ngữ, phân loại, so sánh) vào danh sách treo.",
+    "new": "Học vị, thuật ngữ, phân loại, so sánh: tra nguồn của ngôn ngữ đích, chưa chắc thì hỏi người dùng."
+  },
+  {
+    "file": "core/skills/video-build/SKILL.md",
+    "old": "tự kiểm, rồi giao ảnh tổng của lô. Không dừng giữa các cảnh trong lô.",
+    "new": "tự kiểm bằng ảnh tổng của lô, rồi dựng lô kế. Không dừng cho tới bản nháp."
+  },
+  {
+    "file": "core/skills/video-build/SKILL.md",
+    "old": "## Giao ở G3",
+    "new": "## Tự kiểm mỗi lô"
+  },
+  {
+    "file": "core/skills/video-build/SKILL.md",
+    "old": "Mỗi lô: một ảnh tổng (contact sheet) gồm khung vào, khung đọc và khung giữ của từng cảnh, kèm ghi chú ngắn chỗ nào lệch frame G2 và vì sao. Owner duyệt → ghi mục G3 cho lô (một bản ghi `prototype` mỗi cảnh, chung `evidence`), rồi dựng lô kế. Góp ý sửa trong lô đó, gửi lại cảnh đã sửa.",
+    "new": "Mỗi lô: một ảnh tổng (contact sheet) gồm khung vào, khung đọc và khung giữ của từng cảnh. Tự so với hình mẫu người dùng đã chọn, sửa chỗ lệch rồi dựng lô kế. Bắt buộc phải khác hình mẫu thì mới hỏi. Xong hết ghi `## <ngày> · Duyệt G3 · trợ lý tự kiểm` vào `decisions.md`."
+  },
+  {
+    "file": "core/skills/video-review/SKILL.md",
+    "old": "--sfx <mix.wav> --out <final.mp4> --episode <id>`",
+    "new": "--sfx <mix.wav> --out episodes/<id>/output/draft-g4.mp4 --episode <id>`"
+  },
+  {
+    "file": "core/skills/video-review/SKILL.md",
+    "old": "điểm chưa duyệt nằm trong danh sách treo.",
+    "new": "điều còn thiếu nguồn hoặc quyền nằm trong mục \"Mở\"."
+  },
+  {
+    "file": "core/skills/video-review/SKILL.md",
+    "old": "Gửi Owner: đường dẫn MP4, thời lượng, điểm tự chấm, thay đổi so với nháp trước, danh sách treo.",
+    "new": "Gửi Owner: đường dẫn MP4, thời lượng, một hai câu về thay đổi so với nháp trước, điều còn thiếu; điểm tự chấm chỉ ghi trong `review/qa.md`. Hỏi: \"Bạn xem thử, ưng rồi hay cần sửa gì?\""
+  },
+  {
+    "file": "core/profiles/footage-edit/PROFILE.md",
+    "old": "bác sĩ duyệt câu đã cắt, không chỉ bản gốc.",
+    "new": "người dùng xem câu đã cắt, không chỉ bản gốc."
+  },
+  {
+    "file": "core/profiles/footage-edit/PROFILE.md",
+    "old": "Đổi mặt khách để ẩn danh: Higgsfield Video Face Swap ([medical-release](../../rules/medical-release.md)). Owner tự đăng nhập; mỗi clip hỏi Owner trước khi upload, ghi `decisions.md`; kết quả về `approved-candidates/`, giữ nguyên tiếng và timing để `edit.json` không đổi.",
+    "new": "Người không muốn lộ mặt: làm mờ ngay trên máy hoặc thay bằng B-roll, giữ nguyên tiếng và timing để `edit.json` không đổi. Không gửi clip ra dịch vụ ngoài ([medical-release](../../rules/medical-release.md))."
+  },
+  {
+    "file": "core/profiles/footage-edit/PROFILE.md",
+    "old": "Bác sĩ duyệt câu sau khi cắt; pháp lý duyệt trước bản cuối.",
+    "new": "Câu sau khi cắt phải giữ đúng nghĩa lời gốc."
+  },
+  {
+    "file": "core/profiles/explainer/PROFILE.md",
+    "old": "Chốt ngôn ngữ hình (`EX-VIS-1`), hình giải phẫu và bản đồ với bác sĩ trước khi làm chuyển động.",
+    "new": "Chốt ngôn ngữ hình (`EX-VIS-1`), đối chiếu hình giải phẫu và bản đồ với nguồn trước khi làm chuyển động."
+  },
+  {
+    "file": "core/profiles/explainer/PROFILE.md",
+    "old": "không dừng giữa các cảnh trong lô; giao ảnh tổng của lô.",
+    "new": "không dừng cho tới bản nháp; tự xem ảnh tổng của từng lô."
+  },
+  {
+    "file": "core/profiles/explainer/PROFILE.md",
+    "old": "Owner xác nhận tại terminal qua harness ([video-release](../../skills/video-release/SKILL.md)). Bản cuối cũ chuyển vào `build/`, không ghi đè.",
+    "new": "người dùng tự xuất trên trang \"Video của tôi\" ([video-release](../../skills/video-release/SKILL.md))."
+  },
+  {
+    "file": "brand/styles/explainer.md",
+    "old": "giải phẫu theo nguồn, và bác sĩ duyệt hình học trước khi dựng.",
+    "new": "giải phẫu theo nguồn, đối chiếu xong mới dựng."
+  },
+  {
+    "file": "brand/styles/explainer.md",
+    "old": "phải thể hiện Hoàng Sa và Trường Sa, và được duyệt pháp lý.",
+    "new": "phải thể hiện Hoàng Sa và Trường Sa."
+  },
+  {
+    "file": "brand/styles/explainer.md",
+    "old": "đúng như bác sĩ duyệt.",
+    "new": "đúng như hồ sơ của người đó."
+  },
+  {
+    "file": "brand/styles/explainer.md",
+    "old": "vị trí đúng điều nguồn hoặc bác sĩ nói, và bác sĩ duyệt vị trí trên ảnh y khoa.",
+    "new": "vị trí đúng điều nguồn hoặc bác sĩ nói."
+  },
+  {
+    "file": "brand/rules/cut-audio.md",
+    "old": "Bác sĩ duyệt câu sau khi cắt. Được đổi thứ tự đoạn nếu bác sĩ duyệt.",
+    "new": "Đọc lại câu sau khi cắt so với lời gốc. Đổi thứ tự đoạn được, miễn là nghĩa không đổi; nói cho người dùng biết."
+  },
+  {
+    "file": "brand/rules/illustration.md",
+    "old": "→ bác sĩ duyệt hình học và chữ →",
+    "new": "→ người dùng xem →"
+  },
+  {
+    "file": "brand/rules/privacy.md",
+    "old": "- Footage do bác sĩ gửi được tính là đã có đồng ý của bác sĩ và của mọi người xuất hiện, vì bác sĩ hỏi người bệnh trước khi khám (Owner 27/11/2026). Đặt `privacy_status=cleared` và ghi `rights_evidence` = \"Owner xác nhận: bác sĩ gửi source, người xuất hiện đã đồng ý với bác sĩ\". Không cần xin thêm bằng chứng.",
+    "new": "- Footage bác sĩ gửi vào thư mục chung được tính là đã có đồng ý của bác sĩ và của mọi người xuất hiện, vì bác sĩ hỏi người bệnh trước khi khám. Đặt `privacy_status=cleared` và ghi `rights_evidence` = \"Thư mục chung: bác sĩ gửi source, người xuất hiện đã đồng ý với bác sĩ\". Không cần xin thêm bằng chứng."
+  },
+  {
+    "file": "brand/rules/privacy.md",
+    "old": "- Footage từ nguồn khác thì theo hồ sơ Owner lưu riêng.",
+    "new": "- Footage từ nguồn khác thì hỏi người dùng đã có đồng ý chưa."
+  },
+  {
+    "file": "brand/rules/illustration.md",
+    "old": " (mẫu: [1](../refs/broll-style-b-1.png), [2](../refs/broll-style-b-2.png))",
+    "new": ""
+  },
+  {
+    "file": "brand/rules/sfx.md",
+    "old": "- Tiếng có sẵn, đủ quyền dùng: `brand/assets/sfx/sfx.csv` (cột `use`).",
+    "new": "- Tiếng có sẵn, đủ quyền dùng: `brand/assets/sfx/sfx.csv` (cột `use`). Chỉ dùng tiếng có trong danh sách này. Tài liệu nhắc một tiếng không có trong danh sách thì chọn tiếng gần nhất đang có, hoặc bỏ tiếng; gợi ý người dùng thêm tiếng ở mục Thư viện trên trang."
+  }
+]

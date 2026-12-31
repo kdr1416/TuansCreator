@@ -19,6 +19,7 @@ import functools
 import hashlib
 import http.server
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -205,6 +206,7 @@ def main(argv: list[str] | None = None) -> int:
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(video), "-i", str(voice), "-map", "0:v:0",
                     "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
                     "-shortest", "-movflags", "+faststart", str(out)], check=True)
+    os.utime(out, (started, started))  # a scene saved while this ran is not in the video
     info = probe(out)
     frames = int(info["streams"][0].get("nb_read_frames", 0))
     log.update(output=out.relative_to(ROOT).as_posix(), sha256=sha256(out), probe=info,

@@ -10,6 +10,12 @@ class RelatedTest(unittest.TestCase):
         self.assertNotIn("test_session_cost", found)
         self.assertIn("test_policy", related(["tests/test_episode.py"]))
 
+    def test_nested_module_reaches_its_test(self):
+        self.assertLessEqual({"test_desk_settings", "test_desk_store"}, related(["desk/common/store.py"]))
+        found = related(["desk/settings/values.py"])
+        self.assertIn("test_desk_settings", found)
+        self.assertNotIn("test_desk_store", found)
+
     def test_other_files_run_everything(self):
         self.assertLessEqual({"test_session_cost", "test_policy"}, related(["brand/brand.json"]))
 

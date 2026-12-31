@@ -8,7 +8,7 @@
 
     Legacy mode (pre-mixed voice+SFX, backward-compatible):
         python -B -m tools.master_audio \\
-            --in <render.mp4> --sfx <combined.wav> --out <final.mp4>
+            --in <render.mp4> --sfx <combined.wav> --out <final.mp4> [--episode <id>]
 
 Dual-bus: compressor on voice only; SFX bus bypass compressor to preserve transients.
 Both buses are mixed, then alimiter applied. Target: −12 LUFS / ≤ −1 dBTP.
@@ -24,6 +24,10 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from videocreator_harness import settings
+
+ROOT = Path(__file__).resolve().parents[1]
 
 # --- filter definitions ---
 _VOICE_COMPRESSOR = "acompressor=threshold=-22dB:ratio=2.5:attack=15:release=250:makeup=1"
@@ -102,9 +106,16 @@ def main(argv: list[str] | None = None) -> int:
                         help="Gain dB on voice bus (after compressor)")
     parser.add_argument("--sfx-trim", type=float, default=0.0,
                         help="Global dB trim on SFX bus (dual-bus only; SFX already group-normalised)")
-    parser.add_argument("--max-tp", type=float, default=-1.0,
-                        help="True-peak ceiling (dBTP)")
+    parser.add_argument("--max-tp", type=float, default=None,
+                        help="True-peak ceiling (dBTP, default: master.peak_db of --episode, else the shared one)")
+    parser.add_argument("--episode", default=None, help="Episode id: take its own numbers")
     args = parser.parse_args(argv)
+    if args.max_tp is None:
+        try:
+            numbers = settings.for_episode(ROOT / "episodes" / args.episode) if args.episode else settings.load()
+        except ValueError as error:
+            parser.error(str(error))
+        args.max_tp = numbers["master"]["peak_db"]
 
     dual = args.voice is not None
     inputs = {args.src, args.sfx}

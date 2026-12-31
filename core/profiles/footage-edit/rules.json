@@ -2,18 +2,41 @@
   "profile": "footage-edit",
   "status": "approved",
   "note": "Owner duyệt 27/11/2026. Lớp phủ HTML/Remotion: không có đoạn giữ cuối mỗi cảnh, không bắt buộc nhiều lớp chuyển động. Luật cứng không tắt được.",
-  "lint_scene": { "disabled": ["HOLD_DURATION_CHECK", "MULTI_LAYER_CHOREOGRAPHY"] },
+  "name": "Footage cơ bản",
+  "about": "Cắt gọn footage, phụ đề, hình chèn, chuyển cảnh và chữ nhấn đơn giản.",
+  "engine": "remotion",
+  "uses": ["caption", "accent", "broll", "effects", "sfx", "master", "drawing", "work", "words"],
+  "settings": {},
+  "lint_scene": {
+    "disabled": [
+      "HOLD_DURATION_CHECK",
+      "MULTI_LAYER_CHOREOGRAPHY"
+    ]
+  },
   "lint_edit": {
     "min_segment_sec": 1.0,
     "word_boundary_tolerance_sec": 0.04,
-    "text_overlay_min_gap_sec": 5.0,
+    "text_overlay_min_gap_sec": 1,
     "text_overlay_max_chars": 32,
     "zoom_warn": 1.2,
-    "zoom_max": 1.5,
-    "sfx_min_gap_sec": 0.8,
-    "sfx_kind_max": { "thud": 2, "kick": 3, "bass": 1 },
+    "zoom_max": 1.2,
+    "cut_lead_sec": 0.06,
+    "cut_tail_breath_sec": 0.15,
+    "cut_tail_max_sec": 0.2,
+    "sfx_min_gap_sec": 2,
+    "sfx_kind_max": {
+      "thud": 0,
+      "kick": 3,
+      "bass": 1
+    },
     "broll_hold_min_sec": 1.0,
-    "broll_footage_gap_min_sec": 2.5,
-    "broll_static_max_sec": 3.0
+    "broll_footage_gap_min_sec": 5,
+    "broll_static_max_sec": 3.0,
+    "fx_broll_gap_min_sec": 1.5,
+    "voice_level_max_lu": 2.5
+  },
+  "levels": {
+    "SFX_GAP": "warn",
+    "SFX_KIND_MAX": "warn"
   }
 }

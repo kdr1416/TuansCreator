@@ -113,8 +113,16 @@ export type EpisodeProps = {
   grade?: Grade; // opt-in A-roll counter-grade from edit.json
   sfx?: SfxCue[]; // opt-in sound effects from edit.json (layers/Sfx.tsx)
   captionStyle?: CaptionStyle; // opt-in footage-edit caption tweaks from edit.json (Episode.tsx)
+  captionFont?: CaptionFont; // brand/settings.json caption.font; absent = Bebas Neue Pro Bold
   cine?: Cine; // opt-in cinematic polish (layers/Cine.tsx)
   aroll?: "audio"; // edit.json "aroll": "audio" = the cuts give only the voice; picture = grid canvas + overlays
+};
+
+export type CaptionFont = {
+  family: string;
+  file: string; // under public/
+  weight?: number; // variable fonts
+  wide?: number; // letter width against Bebas: labels in fixed pills (Anim.tsx) shrink by it
 };
 
 export type CaptionStyle = {

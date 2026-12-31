@@ -73,7 +73,8 @@ const measure = (a: [number, number], b: [number, number], o: number) => {
 const life = (f: number, f0: number, end: number, inF = 8, outF = 6) =>
   f < f0 || f > end ? 0 : Math.min(1, (f - f0) / inF, (end - f) / outF);
 const back = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; // overshoot pop
-const GREEN = "#1B8556", INK = "#0F4D36", FONT = `'Bebas Neue Pro Bold', sans-serif`;
+const GREEN = "#1B8556", INK = "#0F4D36", 
+  FONT = `var(--caption-face, 'Bebas Neue Pro Bold'), sans-serif`; // the caption font (Episode.tsx)
 const NOTE_Y = CARD.y - 66; // pill centre: in the gap between the accent zone and the card
 
 // callout in the doctor's words: pill above the card, leader drawn down to the eye part, pulsing dot
@@ -92,7 +93,7 @@ const note = (id: string, n: AnimNote, f: number, p: [number, number]) => {
     <circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="11" fill="${GREEN}" stroke="#fff" stroke-width="4"/>` : ""}
     <g transform="translate(${x.toFixed(1)} ${NOTE_Y}) scale(${pop.toFixed(4)})" filter="url(#${id}pill)">
       <rect x="${(-w / 2).toFixed(1)}" y="${-h / 2}" width="${w.toFixed(1)}" height="${h}" rx="${h / 2}" fill="#fff" stroke="${GREEN}" stroke-width="5"/>
-      <text x="0" y="${size * 0.35}" text-anchor="middle" font-family="${FONT}" font-size="${size}" fill="${INK}" letter-spacing="1">${n.text}</text>
+      <text x="0" y="0" dy="0.35em" text-anchor="middle" font-family="${FONT}" font-weight="var(--caption-weight, 400)" style="font-size: calc(${size}px / var(--caption-wide, 1))" fill="${INK}" letter-spacing="1">${n.text}</text>
     </g>
   </g>`;
 };
@@ -175,7 +176,7 @@ const bnote = (id: string, n: AnimNote, f: number, p: [number, number]) => {
     <circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="11" fill="${INK}" stroke="#fff" stroke-width="4"/>` : ""}
     <g transform="translate(${x.toFixed(1)} ${BNOTE.y}) scale(${pop.toFixed(4)})" filter="url(#${id}pill)">
       <rect x="${(-w / 2).toFixed(1)}" y="${-h / 2}" width="${w.toFixed(1)}" height="${h}" rx="${h / 2}" fill="#fff" stroke="${GREEN}" stroke-width="5"/>
-      <text x="0" y="${size * 0.35}" text-anchor="middle" font-family="${FONT}" font-size="${size}" fill="${INK}" letter-spacing="1">${n.text}</text>
+      <text x="0" y="0" dy="0.35em" text-anchor="middle" font-family="${FONT}" font-weight="var(--caption-weight, 400)" style="font-size: calc(${size}px / var(--caption-wide, 1))" fill="${INK}" letter-spacing="1">${n.text}</text>
     </g>
   </g>`;
 };

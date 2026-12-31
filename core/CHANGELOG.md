@@ -1,5 +1,12 @@
 # Changelog · Core
 
+## Chưa phát hành (31/12/2026) — mọi loại video cùng một khuôn
+
+- `rules.json` của mỗi loại và mỗi phong cách có cùng các mục: `name`, `about`, `engine`, `uses`, `settings`, `lint_edit`, `levels`, `effects`. Hai `PROFILE.md` cùng năm phần.
+- Số tìm theo thứ tự `brand/settings.json` → loại → phong cách; file sau thắng và chỉ ghi chỗ khác. Lấy qua `videocreator_harness/settings.py` (`--profile`, `--style`). Thêm loại mới chỉ cần file, trang và công cụ tự nhận.
+- `explainer` có bốn ngưỡng riêng, thôi mượn của `footage-edit`; 15 hiệu ứng tắt bật được. Không ghi file nào tắt được luật dữ kiện (`HARD_LINT_RULES`).
+- Cập nhật máy nhân viên giữ mọi số họ đã chỉnh.
+
 ## Chưa phát hành (25/12/2026) — chặn lỗi lặp lại, giữ ngữ cảnh, dọn thư mục
 
 - Tool mới: `render_edit`, `check_render`, `listen_cuts`, `frame_kit`; lint `SOURCE_CUT`, `INBOX_UNUSED`, `VOICE_LEVEL`.

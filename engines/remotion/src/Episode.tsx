@@ -5,18 +5,21 @@ import { ARoll } from "./layers/ARoll";
 import { Overlays } from "./layers/Overlays";
 import { Sfx } from "./layers/Sfx";
 import { MoodFx, moodTransform } from "./layers/Mood";
-import { footageFilter, footageTransform, MontserratFont, PunchyFx } from "./layers/Punchy";
+import { footageFilter, footageTransform, MontserratFont, PunchyFx, RED } from "./layers/Punchy";
 import { FlashLayer } from "./layers/Transitions";
 import { cineFilter, cineTransform, CineTop } from "./layers/Cine";
 import { footFxFilter, footFxTransform, FootFxDefs, FootFxTop } from "./layers/FootFx";
-import type { Caption, CaptionStyle, EpisodeProps, Overlay } from "./types";
+import type { Caption, CaptionFont, CaptionStyle, EpisodeProps, Overlay } from "./types";
 
 // Footage-edit captions (candidate, Owner 27/11): no bar, Bebas Neue Pro Bold, green words with a white
 // outline; *starred* words in the hand-written cards turn red. Same box and data attributes as the Kit
 // caption bar (bottom zone, max 2 lines); the explainer keeps the Kit block unchanged.
-const FONT = "Bebas Neue Pro Bold";
-const FONT_URL = staticFile("brand/fonts/bebas_neue/BebasNeuePro-Bold.otf");
-const RED = "#D7261E";
+// brand/settings.json caption.font can pick another font: FACE and WEIGHT then resolve to it (also in Anim.tsx labels).
+const BEBAS: CaptionFont = { family: "Bebas Neue Pro Bold", file: "brand/fonts/bebas_neue/BebasNeuePro-Bold.otf" };
+const FACE = `var(--caption-face, "${BEBAS.family}")`, WEIGHT = "var(--caption-weight, 400)";
+const faceName = (font: CaptionFont) => (font === BEBAS ? font.family : `Caption ${font.family}`); // apart from the Kit's own faces
+const fontVars = (font?: CaptionFont) => (font
+  ? { "--caption-face": `"${faceName(font)}"`, "--caption-weight": font.weight ?? 400, "--caption-wide": font.wide ?? 1 } : {}) as React.CSSProperties;
 
 // White outline drawn as rings of hard shadows (reliable on HTML text in Chromium), plus a soft drop.
 const ring = (r: number, n: number) =>
@@ -26,10 +29,10 @@ const ring = (r: number, n: number) =>
   }).join(", ");
 const OUTLINE = `${ring(5, 20)}, ${ring(3, 12)}, 0 7px 16px rgba(0, 0, 0, 0.35)`;
 
-const useFont = () => {
-  const [handle] = useState(() => delayRender(`font ${FONT}`));
+const useFont = (font: CaptionFont) => {
+  const [handle] = useState(() => delayRender(`font ${font.family}`));
   useEffect(() => {
-    const face = new FontFace(FONT, `url("${FONT_URL}")`);
+    const face = new FontFace(faceName(font), `url("${staticFile(font.file)}")`, font.weight ? { weight: "100 900" } : {});
     face.load().then((f) => { document.fonts.add(f); continueRender(handle); });
   }, [handle]);
 };
@@ -42,8 +45,8 @@ const SHADOW_SOFT = `${ring(5, 20)}, ${ring(3, 12)}, 0 6px 18px rgba(0, 0, 0, 0.
 const ICON_W = 240; // caption-anchored icon (Owner 07/12/2026: right above the caption, a bit larger than the 180px corner icon)
 const YIELD_MIN = 15; // frames: a card with less uncovered time than this is not shown at all
 const SETTLE = 8; // frames
-const Captions: React.FC<{ captions: Caption[]; overlays: Overlay[]; cs?: CaptionStyle; low?: boolean }> = ({ captions, overlays, cs = {}, low: alwaysLow }) => {
-  useFont();
+const Captions: React.FC<{ captions: Caption[]; overlays: Overlay[]; cs?: CaptionStyle; font?: CaptionFont; low?: boolean }> = ({ captions, overlays, cs = {}, font = BEBAS, low: alwaysLow }) => {
+  useFont(font);
   const f = useCurrentFrame();
   const active = captions.find((c) => f >= c.startFrame && f <= c.endFrame);
   if (!active) return null;
@@ -67,7 +70,7 @@ const Captions: React.FC<{ captions: Caption[]; overlays: Overlay[]; cs?: Captio
       style={{ left: "50%", right: "auto", transform: "translateX(-50%)", width: "max-content", maxWidth: 960,
         minHeight: 0, padding: "0 12px", borderRadius: 0, background: "none", boxShadow: "none",
         ...(cs.top && !low ? { bottom: `calc(var(--canvas-height) - ${active.top ?? cs.top}px)` } : {}),
-        fontFamily: `"${FONT}", sans-serif`, fontWeight: 400, fontSize: cs.size ?? 72, lineHeight: 1.04,
+        fontFamily: `${FACE}, sans-serif`, fontWeight: WEIGHT, fontSize: cs.size ?? 72, lineHeight: 1.04,
         letterSpacing: "0.035em", wordSpacing: "0.08em", color: "var(--primary)",
         textShadow: cs.shadow ? SHADOW_SOFT : OUTLINE }}>
       {icons.map((o) => {
@@ -96,13 +99,13 @@ const LANDSCAPE_VARS = {
 // Layer order: footage → B-roll / accents → cut flash (opt-in) → captions; sound effects (opt-in).
 // Punchy style: footage (mono/invert filter, punchzoom/shake move) → alert/speedlines → B-roll / accents → flash → captions.
 // Frame effects never run over B-roll (lint FX_IN_BROLL, Owner 03/12/2026); captions stay at the bottom.
-export const Episode: React.FC<EpisodeProps> = ({ segments, overlays, captions, grade, sfx, style, captionStyle, aroll, cine }) => {
+export const Episode: React.FC<EpisodeProps> = ({ segments, overlays, captions, grade, sfx, style, captionStyle, captionFont, aroll, cine }) => {
   const audioOnly = aroll === "audio";
   const { width, height } = useVideoConfig();
   const f = useCurrentFrame();
   const punchy = style === "footage-edit-punchy";
   return (
-  <AbsoluteFill style={{ backgroundColor: "#000", fontFamily: "Barlow, sans-serif", ...(width > height ? LANDSCAPE_VARS : {}) }}>
+  <AbsoluteFill style={{ backgroundColor: "#000", fontFamily: "Barlow, sans-serif", ...fontVars(captionFont), ...(width > height ? LANDSCAPE_VARS : {}) }}>
     <KitStyles />
     {punchy ? (
       <>
@@ -124,7 +127,7 @@ export const Episode: React.FC<EpisodeProps> = ({ segments, overlays, captions, 
     )}
     <FlashLayer segments={segments} />
     <CineTop cine={cine} segments={segments} />
-    <Captions captions={captions} overlays={overlays} cs={captionStyle} low={audioOnly} />
+    <Captions captions={captions} overlays={overlays} cs={captionStyle} font={captionFont} low={audioOnly} />
     <Sfx sfx={sfx} />
   </AbsoluteFill>
   );

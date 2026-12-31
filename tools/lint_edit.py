@@ -22,8 +22,9 @@ from tools.lint_accent import check_accent_timing, check_kept_captions, check_mo
 from tools.lint_media import check_media
 from tools.lint_punchy import check_style_effects
 from tools.plan_edit import WARNING_ISSUES, plan, resolve_sfx
+from videocreator_harness import settings
 from videocreator_harness.episode import file_fingerprint
-from videocreator_harness.profile import load_profile_rules, load_style_rules, read_profile, read_style
+from videocreator_harness.profile import load_profile_rules, load_style_rules, merge_levels, read_profile, read_style
 
 ROOT = Path(__file__).resolve().parents[1]
 SPELLING = ROOT / "brand" / "spelling.json"  # ASR pairs (wrong → right), warn TRANSCRIPT_SPELLING
@@ -98,11 +99,21 @@ def lint_edit(
     warnings: list[dict[str, str]] = []
     spelling = {normalize(k): v for k, v in (_json(SPELLING).get("pairs", {}) if SPELLING.exists() else {}).items()}
 
+    levels: dict[str, str] = {}
+    stopped: list[str] = []  # blockers that make later checks meaningless; a rule the user set to "block" does not
+
+    def report(code: str, level: str, detail: str, file: str) -> None:
+        level = levels.get(code, level)
+        if level != "off":
+            (blockers if level == "block" else warnings).append({"code": code, "file": file, "detail": detail})
+        if level == "block" and code not in levels:
+            stopped.append(code)
+
     def block(code: str, detail: str, file: str = "edit.json") -> None:
-        blockers.append({"code": code, "file": file, "detail": detail})
+        report(code, "block", detail, file)
 
     def warn(code: str, detail: str, file: str = "edit.json") -> None:
-        (blockers if strict else warnings).append({"code": code, "file": file, "detail": detail})
+        report(code, "block" if strict else "warn", detail, file)
 
     profile, profile_error = read_profile(episode_path)
     if profile_error:
@@ -118,7 +129,15 @@ def lint_edit(
         style_rules, style_error = load_style_rules(ROOT, style, "footage-edit")
     if style_error:
         block("INVALID_STYLE", style_error, "episode.json")
-    cfg = {**DEFAULTS, **rules.get("lint_edit", {}), **style_rules.get("lint_edit", {})}
+    levels.update(merge_levels(rules, style_rules))
+    numbers = None
+    if not (rules_error or style_error):
+        try:
+            numbers = settings.load(profile="footage-edit", style=style)
+        except ValueError as error:
+            block("PROFILE_RULES_INVALID", str(error), str(error).split(": ")[0])
+    numbers = numbers or settings.load()
+    cfg = {**DEFAULTS, **settings.merge(rules.get("lint_edit", {}), style_rules.get("lint_edit", {}))}
     tol = float(cfg["word_boundary_tolerance_sec"])
 
     result: dict[str, Any] = {"edit": str(edit_path), "profile": profile, "style": style, "segments": 0,
@@ -261,9 +280,9 @@ def lint_edit(
     if not isinstance(overlays, list):
         block("EDIT_SCHEMA", "'overlays' must be a list.")
         overlays = []
-    elif not blockers:  # the planner build_edit uses: accents with `say`, phrase cards (tools/plan_edit.py)
+    elif not stopped:  # the planner build_edit uses: accents with `say`, phrase cards (tools/plan_edit.py)
         try:
-            planned = plan(edit, transcript, int(edit.get("fps", 30)))
+            planned = plan(edit, transcript, int(edit.get("fps", 30)), numbers)
         except (KeyError, TypeError, ValueError) as error:
             block("EDIT_SCHEMA", f"planner: {error}")
         else:
@@ -311,7 +330,7 @@ def lint_edit(
                 if str(o.get("rule", "")).startswith(f"brand:styles/{style}:") and o.get("reason") and o.get("approved_by")}
     check_style_effects(spans, flash_cuts, frozenset(style_rules.get("effects", [])), block, warn,
                         float(cfg.get("fx_broll_gap_min_sec", 1.5)),
-                        frozenset(style_rules.get("opt_in", [])) - approved)
+                        frozenset(style_rules.get("opt_in", [])) - approved, numbers["effects"]["mono_max_sec"])
     accents = []  # Owner 06/12/2026: accents follow the speech (tools/lint_accent.py)
     for _, _, where, ov in spans:
         if ov["type"] == "text" and isinstance(ov.get("text"), str):
@@ -410,7 +429,7 @@ def lint_edit(
         if b - a < cfg["sfx_min_gap_sec"] - 1e-6:
             block("SFX_GAP", f"{where}: {b - a:.2f}s after the previous sound effect (< {cfg['sfx_min_gap_sec']}s).")
 
-    if not blockers and shutil.which("ffmpeg"):  # reads the media files: last, once the edit itself holds
+    if not stopped and shutil.which("ffmpeg"):  # reads the media files: last, once the edit itself holds
         check_media(ep_root, edit, played, [(a0, a1) for a0, a1, _, _ in brolls], cfg, warn)
     result["segments"] = len(starts)
     result["durationSec"] = round(t_out, 3)

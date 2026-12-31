@@ -1,0 +1,6 @@
+[
+  {"id": "bebas", "name": "Bebas Neue Pro Bold", "family": "Bebas Neue Pro", "file": "brand/fonts/bebas_neue/BebasNeuePro-Bold.otf", "license": "thương mại, cần giấy phép riêng"},
+  {"id": "barlow", "name": "Barlow Bold", "family": "Barlow", "file": "brand/fonts/barlow/Barlow-Bold.ttf", "license": "OFL", "wide": 1.56},
+  {"id": "be-vietnam-pro", "name": "Be Vietnam Pro Bold", "family": "Be Vietnam Pro", "file": "brand/fonts/be-vietnam-pro/ttf/BeVietnamPro-Bold.ttf", "license": "OFL", "wide": 1.88},
+  {"id": "montserrat", "name": "Montserrat ExtraBold", "family": "Montserrat", "file": "brand/fonts/montserrat/Montserrat-wght.ttf", "license": "OFL", "weight": 800, "wide": 1.91}
+]

@@ -17,6 +17,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from videocreator_harness import settings
+
 ROOT = Path(__file__).resolve().parents[1]
 SR, HOP = 16000, 0.01  # 10 ms frames
 DEFAULTS = {"cut_tail_breath_sec": 0.15, "cut_tail_max_sec": 0.2, "cut_lead_sec": 0.06,
@@ -164,8 +166,13 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     ep = ROOT / "episodes" / args.episode
+    try:
+        profile, style = settings.episode_kind(ep)
+        cfg = {**DEFAULTS, **settings.lint_thresholds(style=style, profile=profile)}
+    except ValueError as error:
+        parser.error(str(error))
     if not (ep / "edit.json").exists():
-        return _check_files(sorted((ep / "voice/segments").glob("*.wav")))
+        return _check_files(sorted((ep / "voice/segments").glob("*.wav")), cfg)
     edit = json.loads((ep / "edit.json").read_text(encoding="utf-8"))
     cache: dict[str, list[float] | None] = {}
     for seg in edit.get("segments", []):
@@ -176,12 +183,12 @@ def main(argv: list[str] | None = None) -> int:
         if cache[clip] is None:
             print(f"{seg['id']}: no audio for {clip}")
             continue
-        s = tight(cache[clip], seg["in"], seg["out"])
+        s = tight(cache[clip], seg["in"], seg["out"], cfg)
         print(f"{seg['id']}: in {seg['in']} out {seg['out']}" + (f" → in {s[0]} out {s[1]}" if s else " ok"))
     return 0
 
 
-def _check_files(files: list[Path]) -> int:
+def _check_files(files: list[Path], cfg: dict = DEFAULTS) -> int:
     """Explainer: each voice segment file is one cut; its edges must not clip the voice or keep a leftover sound."""
     if not files:
         print("no edit.json and no voice/segments/*.wav")
@@ -193,8 +200,8 @@ def _check_files(files: list[Path]) -> int:
             print(f"{f.name}: no audio")
             continue
         end = round(len(db) * HOP, 2)
-        thr = _threshold(db, 0.0, end, DEFAULTS)
-        s = tight(db, 0.0, end) or (0.0, end)
+        thr = _threshold(db, 0.0, end, cfg)
+        s = tight(db, 0.0, end, cfg) or (0.0, end)
         notes = [f"đầu: cắt sau {s[0]}s (mẩu tiếng thừa)" if s[0] > 0 else "",
                  "đầu: giọng bị cụt, lấy sớm hơn trong bản gốc" if s[0] == 0 and db[0] >= thr else "",
                  f"đuôi: cắt tại {s[1]}s (mẩu tiếng thừa)" if s[1] < end else "",

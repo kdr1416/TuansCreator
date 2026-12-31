@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 
 from tools.master_audio import main as master_main, measure
+from videocreator_harness import settings
 
 ROOT = Path(__file__).resolve().parent.parent
 ENGINE = ROOT / "engines" / "remotion"
@@ -61,6 +62,7 @@ def build_voice(props: dict, build: Path, out: Path, serve: str = "src/index.ts"
     npx = shutil.which("npx") or "npx"
     log = build / "log" / "voice-stem.log"  # Remotion prints thousands of font lines
     log.parent.mkdir(exist_ok=True)
+    out.unlink(missing_ok=True)  # Node 24 cannot copy onto an existing file when the path has Vietnamese marks
     with log.open("w", encoding="utf-8") as stream:
         code = subprocess.run([npx, "remotion", "render", serve, "Episode", str(out), f"--props={vp}", "--codec=wav",
                                "--log=error"], cwd=ENGINE, stdout=stream, stderr=subprocess.STDOUT).returncode
@@ -96,14 +98,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--sfx-trim", type=float, default=0.0, help="dB on the SFX bus")
     p.add_argument("--volume", type=float, default=None, help="Fixed voice-bus dB (skips the search)")
-    p.add_argument("--target", type=float, default=-12.0, help="LUFS")
+    p.add_argument("--target", type=float, default=None, help="LUFS (default: master.lufs of the episode)")
     p.add_argument("--tol", type=float, default=0.5)
     p.add_argument("--clean", type=float, default=None, help="De-room the voice from this second on")
     p.add_argument("--bundle", type=Path, default=None, help="Bundle with this episode's media (render_edit); default src + public/")
     p.add_argument("--reuse-stems", action="store_true", help="Keep existing stems (props unchanged)")
     a = p.parse_args(argv)
 
-    build = ROOT / "episodes" / a.episode / "build"
+    episode = ROOT / "episodes" / a.episode
+    try:
+        master = settings.for_episode(episode)["master"]
+    except ValueError as error:
+        p.error(str(error))
+    target = master["lufs"] if a.target is None else a.target
+    build = episode / "build"
     props = json.loads((build / "props.json").read_text(encoding="utf-8"))
     voice, sfx = build / "draft-voice.wav", build / "draft-sfx.wav"
     if not (a.reuse_stems and voice.exists() and sfx.exists()):
@@ -118,17 +126,17 @@ def main(argv: list[str] | None = None) -> int:
     print(f"voice stem {v_lufs:.1f} LUFS")
 
     common = ["--in", str(a.video), "--voice", str(voice), "--sfx", str(sfx), "--out", str(a.out),
-              "--sfx-trim", str(a.sfx_trim)]
+              "--sfx-trim", str(a.sfx_trim), "--max-tp", str(master["peak_db"])]
     if a.volume is not None:
         return master_main(common + ["--volume", str(a.volume)])
-    volume, code = round(a.target - v_lufs + 6, 1), 0  # compressor + limiter take ~6–9 LU off a loud voice
+    volume, code = round(target - v_lufs + 6, 1), 0  # compressor + limiter take ~6–9 LU off a loud voice
     tries: list[tuple[float, float]] = []
     for _ in range(5):
         code = master_main(common + ["--volume", str(volume)])
         tries.append((volume, measure(a.out)["lufs"]))
-        if abs(tries[-1][1] - a.target) <= a.tol:
+        if abs(tries[-1][1] - target) <= a.tol:
             break
-        volume = next_volume(tries, a.target)
+        volume = next_volume(tries, target)
     print(f"voice bus {volume} dB")
     return code
 

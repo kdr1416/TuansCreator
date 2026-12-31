@@ -64,7 +64,7 @@ Từng từ hiện đúng lúc nói, rồi cụm đỏ diễn nghĩa của nó:
 | `swell` | căng, đầy ("*căng cứng*") | Nét mảnh phồng dần thành đậm, rồi "thở" nhẹ |
 
 - Dùng khi motion khớp nghĩa, khoảng 70% chữ nhấn trên footage; không ép cho đủ. Câu hỏi, từ không có hình ảnh và chữ trên B-roll dùng motion khác.
-- Dạng `phần xanh *cụm đỏ*`. `stone`: 1–2 từ xanh + một từ đỏ ≤ 4 chữ cái. `size` mặc định 150; chỉnh `top` theo đầu người nói.
+- Dạng `phần xanh *cụm đỏ*`. `stone`: 1–2 từ xanh + một từ đỏ ≤ 4 chữ cái. `size` mặc định {accent.size}; chỉnh `top` theo đầu người nói.
 
 ```json
 { "id": "O5", "type": "text", "segment": "E01", "text": "Cứng như *đá*", "motion": "stone",

@@ -1,14 +1,12 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame } from "remotion";
 import type { Overlay } from "../types";
-import { FONT, Mark, popScale, TopThird, TYPE } from "./Punchy";
+import { FONT, GREEN, Mark, popScale, RED, TopThird, TYPE } from "./Punchy";
 
 // Mood + testimonial companion effects for accent text (đề xuất, chờ Owner duyệt; chưa nối vào edit.json).
 // Mỗi layer vẽ trong Sequence riêng: frame cục bộ 0 = lúc chữ nhấn bắt đầu. `at` = khung chữ chạm.
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const easeOut = Easing.bezier(0.22, 1, 0.36, 1);
-const GREEN = "#1B8556";
-const RED = "#D7261E";
 const GOLD = "#FFC21A";
 const CX = 540;
 const CY = 430; // tâm vùng chữ nhấn (top third)

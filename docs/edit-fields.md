@@ -6,7 +6,7 @@ Sửa bằng `python -B -m tools.edit`. Giây tính từ đầu đoạn (`segmen
 
 ## Gốc
 
-`revision` `status` `transcript` `note` `segments` `overlays` `sfx` · `fps` (30) · `media` {assetId: đường dẫn thay} · `aroll`: `"audio"` khi tập chỉ có tiếng · `captionStyle` {`size` `shadow` `top` `phrase` `yieldTo` `calmUnderAccent` `dodge`} · `grade` {`saturation` `red` `blue` `gamma` `contrast` `soften`} · `cine` {`rack` `drift` `grain` `leak`: [id đoạn]}
+`revision` `status` `transcript` `note` `segments` `overlays` `sfx` · `fps` (30) · `media` {assetId: đường dẫn thay} · `aroll`: `"audio"` khi tập chỉ có tiếng · `captionStyle`: `"settings"` (cấu hình chung, dùng cho tập mới) hoặc {`size` `shadow` `top` `phrase` `yieldTo` `calmUnderAccent` `dodge`} · `grade` {`saturation` `red` `blue` `gamma` `contrast` `soften`} · `cine` {`rack` `drift` `grain` `leak`: [id đoạn]}
 
 ## segments
 
@@ -18,7 +18,7 @@ Sửa bằng `python -B -m tools.edit`. Giây tính từ đầu đoạn (`segmen
 ## overlays
 
 Chung: `id` `type` `segment` `start` `end` `claimIds` `note` (hiện thành dòng nhỏ dưới `text` và `lower-third`; loại khác chỉ là ghi chú). Trỏ tới mục khác: `segment` `on` `pairWith` `holdUntil`.
-`say`: chữ đúng như lời; bộ xếp tự tính `start` `end` `beats` `leadAt` `wordAt`. Chữ trong `(…)` chỉ để tìm đúng chỗ, không hiện. Mỗi thẻ hiện ≥ 1.2 s.
+`say`: chữ đúng như lời; bộ xếp tự tính `start` `end` `beats` `leadAt` `wordAt`. Chữ trong `(…)` chỉ để tìm đúng chỗ, không hiện. Mỗi thẻ hiện ≥ {accent.min_sec} s.
 
 | `type` | Trường riêng |
 | --- | --- |
@@ -43,7 +43,7 @@ Chung: `id` `type` `segment` `start` `end` `claimIds` `note` (hiện thành dòn
 `mono` `invert` `alert` `speedlines` `punchzoom` `shake` `glitch` `shockwave` `warmglow` `sunrays` `heartbeat` `shine` `softring` `hearts` `stars` `chroma` `cinebars` `dolly` `ghost` `focuspull` `spotlight` `lightleak`
 
 - Động vào khung quay, mỗi lúc một cái: `punchzoom` `shake` `heartbeat` `dolly` `ghost` `focuspull` `spotlight`. Ánh sáng nền, mỗi lúc một cái: `warmglow` `sunrays` `heartbeat` `hearts` `lightleak`.
-- Tối đa một lần mỗi video: `mono` `invert` `spam`. Độ dài: `mono` ≤ 3.5 s, `spam` ≤ 1.5 s, `speedlines` 2–5 s. Nháy ≤ 3 lần/giây.
+- Tối đa một lần mỗi video: `mono` `invert` `spam`. Độ dài: `mono` ≤ {effects.mono_max_sec} s, `spam` ≤ 1.5 s, `speedlines` {effects.speedlines_sec} s. Nháy ≤ 3 lần/giây.
 - Không đặt trên B-roll: `burst` `spam` `stamp` `countup` `review`.
 
 ### Style được bật

@@ -21,25 +21,26 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKERS = 5
-SPLIT = ("test_check_seek", "test_lint_scene")  # slow browser tests: one process per test
-PACKAGES = r"(?:tools|harness|videocreator_harness)"
+SPLIT = ("test_check_seek", "test_lint_scene", "test_desk_page")  # slow browser tests: one process per test
+PACKAGES = r"(?:tools|harness|videocreator_harness|desk|staff)"
+TESTS = [d for d in (ROOT / "tests", ROOT / "desk" / "tests", ROOT / "staff" / "tests") if d.is_dir()]
 
 
 def links(path: Path) -> set[Path]:
-    """Project files a Python file mentions: imports, and `tools.x` or `tools/x.py` in a command."""
+    """Project files a Python file mentions: imports, and `tools.x`, `desk.settings.values` or `tools/x.py` in a command."""
     text = path.read_text(encoding="utf-8")
-    names = set(re.findall(rf"\b({PACKAGES}[./]\w+)", text)) | set(re.findall(r"^\s*(?:from|import) (test_\w+)", text, re.M))
-    for package, listed in re.findall(rf"^\s*from ({PACKAGES}) import (\([^)]*\)|[^\n]*)", text, re.M):
+    names = set(re.findall(rf"\b({PACKAGES}(?:[./]\w+)+)", text)) | set(re.findall(r"^\s*(?:from|import) (test_\w+)", text, re.M))
+    for package, listed in re.findall(rf"^\s*from ({PACKAGES}(?:\.\w+)*) import (\([^)]*\)|[^\n]*)", text, re.M):
         names |= {f"{package}.{name}" for name in re.findall(r"\w+", listed)}
     for package in re.findall(rf"\"-m\", \"({PACKAGES})\"", text):
         names.add(f"{package}.__main__")
-    files = {ROOT / ("tests" if n.startswith("test_") else "") / f"{re.sub('[./]', '/', n)}.py" for n in names}
+    files = {base / f"{re.sub('[./]', '/', n)}.py" for n in names for base in (TESTS if n.startswith("test_") else [ROOT])}
     return {f for f in files if f.is_file()}
 
 
 def related(paths: list[str]) -> set[str]:
     """Test modules whose imports reach one of `paths`."""
-    tests = sorted((ROOT / "tests").glob("test_*.py"))
+    tests = sorted(file for folder in TESTS for file in folder.glob("test_*.py"))
     wanted = {(ROOT / p).resolve() for p in paths}
     if missing := [str(p) for p in wanted if not p.exists()]:
         raise SystemExit(f"no such file: {', '.join(missing)}")
@@ -65,7 +66,8 @@ def cases(suite: unittest.TestSuite) -> list[unittest.TestCase]:
 
 
 def run(names: tuple[str, ...]) -> tuple[int, int, str]:
-    env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT / "tests"), str(ROOT)]), "PYTHONIOENCODING": "utf-8"}
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(map(str, [*TESTS, ROOT])), "PYTHONIOENCODING": "utf-8",
+           "VIDEO_SETTINGS_ROOT": str(ROOT / "tests" / "fixtures" / "repo")}  # not what the person is tuning
     done = subprocess.run([sys.executable, "-B", "-m", "unittest", *names], cwd=ROOT, env=env, capture_output=True, text=True,
                           encoding="utf-8", errors="replace")
     ran = re.search(r"^Ran (\d+) tests?", done.stderr, re.M)
@@ -79,8 +81,8 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     began, only = time.time(), related(a.files) if a.files else None
-    sys.path[:0] = [str(ROOT / "tests"), str(ROOT)]
-    found = [c.id() for c in cases(unittest.defaultTestLoader.discover(str(ROOT / "tests")))]
+    sys.path[:0] = map(str, [*TESTS, ROOT])
+    found = [c.id() for folder in TESTS for c in cases(unittest.TestLoader().discover(str(folder)))]
     # a module that does not import shows up as unittest.loader._FailedTest.<module>
     found = [i.removeprefix("unittest.loader._FailedTest.") for i in found]
     found = [i for i in found if only is None or i.split(".")[0] in only]

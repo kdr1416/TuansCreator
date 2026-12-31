@@ -1,0 +1,19 @@
+{
+  "profile": "explainer",
+  "status": "approved",
+  "note": "Mọi luật lint_scene đều bật.",
+  "name": "Video giải thích",
+  "about": "Cảnh vẽ minh hoạ kèm giọng đọc, không dùng footage.",
+  "engine": "html",
+  "uses": ["explainer", "master", "drawing", "work", "words"],
+  "settings": {},
+  "lint_edit": {
+    "sfx_min_gap_sec": 0.8,
+    "cut_tail_breath_sec": 0.15,
+    "cut_tail_max_sec": 0.2,
+    "min_segment_sec": 1
+  },
+  "lint_scene": { "disabled": [] },
+  "levels": {},
+  "effects": ["punch", "whip", "flash", "iris", "push", "pop", "split", "fade", "slam", "mask", "marker", "underline", "stack", "circle", "arrow"]
+}

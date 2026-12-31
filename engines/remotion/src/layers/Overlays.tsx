@@ -6,7 +6,7 @@ import { AbsoluteFill, Img, OffthreadVideo, Sequence, spring, staticFile, useCur
 import { EDOPI } from "../kit/load-kit";
 import type { Overlay } from "../types";
 import { CountUpAccent, HighlightAccent, ReviewCard } from "./Mood";
-import { BlurFill, BurstAccent, FloatProduct, PunchyLine, SparkleAccent, SpamAccent } from "./Punchy";
+import { BlurFill, BurstAccent, FloatProduct, PunchyLine, RED, SparkleAccent, SpamAccent } from "./Punchy";
 import { MeaningAccent } from "./Meaning";
 
 const VIDEO = /\.(mp4|mov|webm|m4v)$/i;
@@ -279,7 +279,6 @@ const Icon: React.FC<{ ov: Overlay }> = ({ ov }) => {
 // Annotation (Owner 27/11): a self-drawn red ring around what the speaker points at, or a curved
 // arrow towards it; coordinates in % of the frame. Never placed over the face (checked by eye in review).
 const DRAW = 14;
-const RED = "#D7261E"; // Owner 27/11: ring and arrow in the caption red
 const Annotation: React.FC<{ ov: Overlay }> = ({ ov }) => {
   const f = useCurrentFrame();
   const { width: W, height: H } = useVideoConfig(); // % of whatever frame the episode uses

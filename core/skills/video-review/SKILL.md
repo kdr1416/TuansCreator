@@ -11,7 +11,7 @@ Owner duyệt trên một file MP4 thật, có đủ giọng, phụ đề và SF
 
 | explainer | footage-edit |
 | --- | --- |
-| `python -B -m tools.render_scenes --episode <id> --out episodes/<id>/output/render-draft.mp4`, trộn SFX theo `build/sfx.json`, rồi `python -B -m tools.master_audio --in <render.mp4> --sfx <mix.wav> --out <final.mp4>`. Giữ nháp trước trong `build/` | `python -B -m tools.render_edit --episode <id> [--out output/draft-g4.mp4] [--sfx-trim <dB>]`: render, master −12 LUFS, `check_render`. Nháp trước tự chuyển vào `build/history/`, log ở `build/log/`. Chạy nền (khoảng 15–20 phút) |
+| `python -B -m tools.render_scenes --episode <id> --out episodes/<id>/output/render-draft.mp4`, trộn SFX theo `build/sfx.json`, rồi `python -B -m tools.master_audio --in <render.mp4> --sfx <mix.wav> --out <final.mp4> --episode <id>`. Giữ nháp trước trong `build/` | `python -B -m tools.render_edit --episode <id> [--out output/draft-g4.mp4] [--sfx-trim <dB>]`: render, master {master.lufs} LUFS, `check_render`. Nháp trước tự chuyển vào `build/history/`, log ở `build/log/`. Chạy nền (khoảng 15–20 phút) |
 
 ## 2. Tự kiểm file
 
@@ -29,7 +29,7 @@ Owner duyệt trên một file MP4 thật, có đủ giọng, phụ đề và SF
 | Giọng, SFX, đồng bộ | 15% | Lời rõ, SFX không chói, cue khớp |
 | Ổn định | 10% | Không frame lỗi, thiếu font hay media |
 
-Mốc gửi: ≥ 80/100 và không lỗi chặn. Lỗi chặn: sai dữ kiện, mất hoặc lệch lời, chữ không đọc được, tư liệu chưa đủ quyền. Kiểm hồ sơ: claim và asset xuất hiện có trong `claims.csv`/`assets.csv`; điểm chưa duyệt nằm trong danh sách treo. Ghi `review/qa.md`: revision, file, điểm, lỗi đã sửa, kèm lệnh và kết quả của mỗi điều nói là "đã kiểm".
+Mốc gửi: ≥ {work.score_min}/100 và không lỗi chặn. Lỗi chặn: sai dữ kiện, mất hoặc lệch lời, chữ không đọc được, tư liệu chưa đủ quyền. Kiểm hồ sơ: claim và asset xuất hiện có trong `claims.csv`/`assets.csv`; điểm chưa duyệt nằm trong danh sách treo. Ghi `review/qa.md`: revision, file, điểm, lỗi đã sửa, kèm lệnh và kết quả của mỗi điều nói là "đã kiểm".
 
 ## 4. Gửi và sửa
 

@@ -1,13 +1,12 @@
 import React from "react";
 import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
-import { FONT, popScale, TYPE, useMontserrat } from "./Punchy";
+import { FONT, popScale, RED, TYPE, useMontserrat } from "./Punchy";
 
 // Accent motions that act out the word (Owner 24/12/2026, sample A): stone = falls like a rock, warp = letters bend out of
 // line, press = squashed and does not spring back, swell = fills up and breathes. Words land on the frame they are said;
 // the block pushes in slowly while held, so nothing freezes.
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const out = Easing.bezier(0.16, 1, 0.3, 1);
-const RED = "#D7261E";
 const WIDTH = 880; // widest line; leaves room for the push and the bent letters
 type Css = React.CSSProperties;
 const B: Css = { display: "inline-block" };

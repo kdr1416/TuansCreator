@@ -2,9 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { Config } from "@remotion/cli/config";
 
-// Keep Remotion's large temp asset/webpack copies off C: (use D:\Temp\remotion instead).
-const remotionTempDir = path.join("D:\\", "Temp", "remotion");
-if (fs.existsSync("D:\\")) {
+// Keep Remotion's large temp asset/webpack copies off C: — same folder as tools/machine.py temp.
+const machineFile = path.join(process.cwd(), "..", "..", "local", "machine.json");
+const machineTemp: string | undefined = fs.existsSync(machineFile)
+  ? JSON.parse(fs.readFileSync(machineFile, "utf-8")).temp
+  : undefined;
+const remotionTempDir = machineTemp || (fs.existsSync("D:\\") ? path.join("D:\\", "Temp", "remotion") : "");
+if (remotionTempDir) {
   fs.mkdirSync(remotionTempDir, { recursive: true });
   process.env.TEMP = remotionTempDir;
   process.env.TMP = remotionTempDir;

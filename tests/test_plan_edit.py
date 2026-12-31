@@ -42,7 +42,7 @@ class FindSaidTest(unittest.TestCase):
 class ResolveAccentsTest(unittest.TestCase):
     def resolve(self, ov, length=4.0):
         segs = {"E01": plan_edit.split_words(TRANSCRIPT["clips"]["V1"]["words"])}
-        return plan_edit.resolve_accents(edit_with([ov], length), segs, FPS)
+        return plan_edit.resolve_accents(edit_with([ov], length), segs, FPS, 1.2)
 
     def test_text_accent_on_first_word_with_min_and_beat(self):
         (ov,), issues = self.resolve({"id": "T", "type": "text", "segment": "E01", "text": "CON *SỢ HẾT*",
@@ -63,7 +63,7 @@ class ResolveAccentsTest(unittest.TestCase):
 
     def test_short_phrase_stretches_to_minimum(self):
         (ov,), _ = self.resolve({"id": "T", "type": "text", "segment": "E01", "text": "SỢ", "say": "sợ"})
-        self.assertAlmostEqual(ov["end"] - ov["start"], plan_edit.ACCENT_MIN_SEC)
+        self.assertAlmostEqual(ov["end"] - ov["start"], 1.2)
         self.assertEqual(ov["beats"], [0.0])
 
     def test_icon_stays_in_its_segment(self):
@@ -74,10 +74,10 @@ class ResolveAccentsTest(unittest.TestCase):
         segs = {"E01": plan_edit.split_words(TRANSCRIPT["clips"]["V1"]["words"])}
         edit = edit_with([{"id": "T", "type": "text", "segment": "E01", "text": "SỢ", "say": "sợ", "holdUntil": "B"},
                           {"id": "B", "type": "broll", "segment": "E01", "start": 0, "end": 3.9}])
-        (ov, _), issues = plan_edit.resolve_accents(edit, segs, FPS)
+        (ov, _), issues = plan_edit.resolve_accents(edit, segs, FPS, 1.2)
         self.assertEqual((ov["end"], issues), (3.9, []))
         edit["overlays"][0]["holdUntil"] = "X"
-        _, issues = plan_edit.resolve_accents(edit, segs, FPS)
+        _, issues = plan_edit.resolve_accents(edit, segs, FPS, 1.2)
         self.assertEqual(issues[0][0], "HOLD_UNTIL")
 
     def test_hold_until_segment_end(self):
@@ -114,6 +114,23 @@ class PlanCaptionsTest(unittest.TestCase):
         got = self.plan(["không dễ chịu à", "BN: dễ chịu", "con sợ hết"])
         self.assertEqual(got["captions"][1]["speaker"], "patient")
         self.assertNotIn("CAPTION_SHORT", [code for code, _ in got["issues"]])
+
+
+class CaptionsForgottenTest(unittest.TestCase):
+    SAY = {"id": "T", "type": "text", "segment": "E01", "text": "*SỢ HẾT*", "say": "sợ hết"}
+
+    def codes(self, segment, overlays):
+        edit = edit_with(overlays, phrase=True)
+        edit["segments"][0].update(segment)
+        return [code for code, _ in plan_edit.plan(edit, TRANSCRIPT, FPS)["issues"]]
+
+    def test_accent_over_automatic_captions_stops(self):  # nothing hides them, so they would be drawn over each other
+        self.assertEqual(self.codes({}, [self.SAY]), ["CAPTION_MISSING"])
+
+    def test_none_wanted_and_no_accent_are_fine(self):
+        self.assertEqual(self.codes({"captions": []}, [self.SAY]), [])
+        self.assertEqual(self.codes({}, []), [])
+        self.assertEqual(self.codes({}, [{**self.SAY, "keepCaptions": True}]), [])
 
 
 class AlignCardsLevel1Test(unittest.TestCase):
@@ -174,8 +191,8 @@ class TextOverlapTest(unittest.TestCase):
             self.assertEqual(self.codes([broll, a, b]), want)
 
     def test_accent_box_wraps_where_the_browser_does(self):  # rendered frames: one line, not the two of fitSize's margin
-        self.assertEqual(plan_edit.accent_box({"text": "Con mắt *y chang*", "size": 88, "top": 190}), (190, 278))
-        self.assertEqual(plan_edit.accent_box({"text": "Chỉnh\ngóc ngoài", "size": 116, "top": 190}), (190, 428))
+        self.assertEqual(plan_edit.accent_box({"text": "Con mắt *y chang*", "size": 88, "top": 190}, 260), (190, 278))
+        self.assertEqual(plan_edit.accent_box({"text": "Chỉnh\ngóc ngoài", "size": 116, "top": 190}, 260), (190, 428))
 
     def test_caption_over_the_fading_accent_is_fine(self):
         broll = {"id": "B", "type": "broll", "segment": "E02", "start": 0.0, "end": 0.1}
@@ -223,23 +240,23 @@ class FitAndSfxTest(unittest.TestCase):
     def test_accent_into_broll_stays_its_minimum_there(self):
         b = {"id": "B", "type": "broll", "segment": "E02", "start": 0.0, "end": 3.0}
         a = {"id": "A", "type": "text", "segment": "E01", "start": 1.0, "end": 2.2}
-        plan_edit.hold_on_broll([a, b], {"E01": 0.0, "E02": 2.0}, FPS)
+        plan_edit.hold_on_broll([a, b], {"E01": 0.0, "E02": 2.0}, FPS, 1.2)
         self.assertEqual(a["end"], 3.2)  # 1.2 s over the B-roll
 
     def test_one_clip_across_segments_is_one_broll(self):
         b1 = {"id": "B1", "type": "broll", "segment": "E01", "assetId": "BR", "sourceIn": 0, "start": 0.5, "end": 2.0}
         b2 = {"id": "B2", "type": "broll", "segment": "E02", "assetId": "BR", "sourceIn": 1.5, "start": 0.0, "end": 3.0}
         a = {"id": "A", "type": "text", "segment": "E01", "start": 0.9, "end": 2.2}
-        plan_edit.hold_on_broll([a, b1, b2], {"E01": 0.0, "E02": 2.0}, FPS)
+        plan_edit.hold_on_broll([a, b1, b2], {"E01": 0.0, "E02": 2.0}, FPS, 1.2)
         self.assertEqual(a["end"], 2.2)
-        plan_edit.hold_on_broll([a, b1, {**b2, "assetId": "BR9"}], {"E01": 0.0, "E02": 2.0}, FPS)
+        plan_edit.hold_on_broll([a, b1, {**b2, "assetId": "BR9"}], {"E01": 0.0, "E02": 2.0}, FPS, 1.2)
         self.assertEqual(a["end"], 3.2)
 
     def test_accent_on_broll_gives_way_to_the_next_accent(self):
         b = {"id": "B", "type": "broll", "segment": "E02", "start": 0.0, "end": 3.0}
         a = {"id": "A", "type": "text", "segment": "E01", "start": 1.0, "end": 2.2}
         n = {"id": "N", "type": "text", "segment": "E02", "start": 0.6, "end": 2.0}
-        plan_edit.hold_on_broll([a, b, n], {"E01": 0.0, "E02": 2.0}, FPS)
+        plan_edit.hold_on_broll([a, b, n], {"E01": 0.0, "E02": 2.0}, FPS, 1.2)
         self.assertEqual(a["end"], 2.6)
 
     def test_punchzoom_holds_to_the_cut(self):

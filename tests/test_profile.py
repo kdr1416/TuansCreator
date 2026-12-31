@@ -76,6 +76,12 @@ class ProfileDocsTest(unittest.TestCase):
                 self.assertTrue((ROOT / "core/profiles" / name / "PROFILE.md").is_file())
                 self.assertTrue((ROOT / "brand/styles" / f"{name}.md").is_file())
 
+    def test_profiles_share_five_headings(self):
+        for path in sorted((ROOT / "core/profiles").glob("*/PROFILE.md")):
+            with self.subTest(profile=path.parent.name):
+                headings = [line[3:] for line in path.read_text(encoding="utf-8").splitlines() if line.startswith("## ")]
+                self.assertEqual(headings, ["Dùng khi nào", "Quy trình theo cổng", "Công cụ dựng", "Kiểm tra", "Trạng thái"])
+
     def test_docs_stay_under_size_limit(self):
         docs = [ROOT / "core/WORKFLOW.md", ROOT / "core/rules/workflow.md", ROOT / "brand/STYLE.md"]
         docs += sorted((ROOT / "core/profiles").glob("*/PROFILE.md")) + sorted((ROOT / "brand/styles").glob("*.md"))

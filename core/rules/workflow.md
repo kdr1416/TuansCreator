@@ -31,7 +31,7 @@ Bản 0.2 (Owner 29/11/2026; approved 09/12/2026): bốn cổng Owner và một 
 | --- | --- | --- | --- | --- |
 | **G1 · Kịch bản** | Thông điệp, hook, lời, độ dài, danh sách claim, quyền tư liệu | lời thoại + storyboard, `scenes.json` | paper edit: câu sau cắt trong `edit.json` | `video-script` |
 | **G2 · Hướng hình và âm** | Frame tĩnh cảnh khó (giải phẫu, bản đồ, bằng chứng), ngôn ngữ hình; nguồn âm | giọng master | bản ghi lời đã soát, lớp phủ mẫu trên footage | `video-look`, `video-voice` |
-| **G3 · Khung theo lô** | Ảnh tổng các khung của một lô 3–6 cảnh/đoạn | cảnh HTML theo Kit | lớp phủ, B-roll trên `edit.json` | `video-build` |
+| **G3 · Khung theo lô** | Ảnh tổng các khung của một lô {work.batch} cảnh/đoạn | cảnh HTML theo Kit | lớp phủ, B-roll trên `edit.json` | `video-build` |
 | **G4 · Bản nháp** | Một MP4 đầy đủ: giọng, phụ đề, SFX | `tools.render_scenes` | `tools.render_edit` | `video-review` |
 | **Phát hành** | Bác sĩ và pháp lý duyệt hết danh sách treo; Owner xác nhận tại terminal | | | `video-release` |
 
@@ -42,9 +42,9 @@ File tạm của agent (script dò, ảnh, log) để ở `build/tmp/` của t�
 | Cổng | explainer | footage-edit |
 | --- | --- | --- |
 | Mọi cổng | `core/rules/medical-release.md` `brand/STYLE.md` | `core/rules/medical-release.md` `brand/STYLE.md` |
-| G1 | `core/profiles/explainer/PROFILE.md` | `core/profiles/footage-edit/PROFILE.md` `brand/rules/cut-audio.md` |
-| G2 | `core/profiles/explainer/PROFILE.md` `brand/rules/cut-audio.md` | `brand/styles/footage-edit.md` `brand/rules/captions.md` `brand/rules/accents.md` `brand/rules/broll.md` `brand/rules/privacy.md` |
-| G3 | `core/profiles/explainer/PROFILE.md` | `brand/styles/footage-edit.md` `brand/rules/captions.md` `brand/rules/accents.md` `brand/rules/effects.md` `brand/rules/broll.md` `brand/rules/sfx.md` `docs/edit-fields.md` |
+| G1 | `core/profiles/explainer/PROFILE.md` `brand/styles/explainer.md` | `core/profiles/footage-edit/PROFILE.md` `brand/rules/cut-audio.md` |
+| G2 | `core/profiles/explainer/PROFILE.md` `brand/styles/explainer.md` `brand/rules/cut-audio.md` | `brand/styles/footage-edit.md` `brand/rules/captions.md` `brand/rules/accents.md` `brand/rules/broll.md` `brand/rules/privacy.md` |
+| G3 | `core/profiles/explainer/PROFILE.md` `brand/styles/explainer.md` | `brand/styles/footage-edit.md` `brand/rules/captions.md` `brand/rules/accents.md` `brand/rules/effects.md` `brand/rules/broll.md` `brand/rules/sfx.md` `docs/edit-fields.md` |
 | G4 | `brand/rules/captions.md` | `brand/rules/captions.md` `brand/rules/sfx.md` |
 
 - **Danh sách treo:** điểm cần bác sĩ hoặc pháp lý (claim, hình giải phẫu, bản đồ, học vị) ghi ở `decisions.md` mục "Mở". Danh sách treo không chặn G1–G4, chỉ chặn phát hành. Riêng hình giải phẫu và bản đồ: bác sĩ hoặc pháp lý duyệt trước G3 để không dựng lại.

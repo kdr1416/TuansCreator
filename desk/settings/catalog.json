@@ -1,0 +1,102 @@
+{
+  "note": "Tên, lời giải thích, khoảng cho phép và nơi ghi của từng thông số trên trang. to: settings:<nhóm.khoá> (brand/settings.json; đang chỉnh một loại video thì phần settings của file loại đó), lint:<khoá> (lint_edit của loại đang chỉnh), css:<token>, spelling:<khoá>, effects:<nhóm> (hiệu ứng đang bật của video giải thích). codes: các mã kiểm đổi mức cùng nhau; level: mức khi chưa ai đặt. each: mỗi khoá con là một dòng, tên lấy ở desk/common/effects.json. only: chỉ hiện ở profile này. by_kind, notes: ai làm theo và lời dặn riêng của một profile.",
+  "groups": [
+    {"name": "Phụ đề", "items": [
+      {"to": ["settings:caption.size"], "title": "Cỡ chữ phụ đề", "help": "Số càng lớn chữ càng to.", "kind": "number", "min": 60, "max": 120, "step": 2, "unit": "px", "by": "machine"},
+      {"to": ["settings:caption.top"], "title": "Vị trí phụ đề", "help": "Khoảng từ đỉnh khung xuống mép dưới phụ đề; khung cao 1920 px.", "kind": "number", "min": 200, "max": 1800, "step": 10, "unit": "px", "by": "machine"},
+      {"to": ["settings:caption.font", "css:--caption-font"], "title": "Kiểu chữ phụ đề", "help": "Dùng cho cả footage và video giải thích. Kiểu chữ rộng hơn thì nên giảm cỡ chữ.", "kind": "choice", "from": "fonts", "by": "machine"},
+      {"to": ["settings:caption.shadow"], "title": "Bóng dưới chữ", "help": "Giúp chữ dễ đọc trên nền sáng.", "kind": "switch", "by": "machine"},
+      {"to": ["settings:caption.phrase"], "title": "Chữ đi theo cụm lời nói", "help": "Bật: phụ đề ngắt theo cụm đang nói. Tắt: hiện cả câu.", "kind": "switch", "by": "machine"},
+      {"to": ["settings:caption.min_sec"], "title": "Mỗi thẻ phụ đề hiện ít nhất", "help": "Quá ngắn thì người xem đọc không kịp.", "kind": "number", "min": 0.5, "max": 3, "step": 0.1, "unit": "giây", "by": "machine"},
+      {"to": ["settings:caption.max_chars"], "title": "Mỗi thẻ phụ đề dài tối đa", "help": "Câu dài hơn được tách thành nhiều thẻ.", "kind": "number", "min": 24, "max": 80, "step": 2, "unit": "chữ cái", "by": "machine"},
+      {"to": ["css:--primary"], "title": "Màu xanh của chữ", "help": "Màu chủ đạo của chữ nhấn, thẻ và nét vẽ.", "kind": "color", "by": "machine"},
+      {"to": ["css:--focus"], "title": "Màu đỏ của chữ", "help": "Màu của từ được nhấn, vòng khoanh và mũi tên.", "kind": "color", "by": "machine"}
+    ]},
+    {"name": "Chữ nhấn, icon", "items": [
+      {"to": ["settings:accent.top"], "title": "Vị trí chữ nhấn", "help": "Khoảng từ đỉnh khung xuống chữ nhấn; khung cao 1920 px.", "kind": "number", "min": 100, "max": 900, "step": 10, "unit": "px", "by": "machine"},
+      {"to": ["settings:accent.min_sec"], "title": "Chữ nhấn hiện ít nhất", "help": "Quá ngắn thì người xem đọc không kịp.", "kind": "number", "min": 0.5, "max": 3, "step": 0.1, "unit": "giây", "by": "machine"},
+      {"to": ["settings:accent.size"], "title": "Cỡ chữ nhấn", "help": "Cỡ trợ lý chọn khi đặt chữ nhấn; từng chữ vẫn chỉnh riêng được.", "kind": "number", "min": 80, "max": 180, "step": 2, "unit": "px", "by": "assistant"},
+      {"to": ["lint:text_overlay_min_gap_sec"], "codes": ["TEXT_OVERLAY_DENSITY"], "level": "warn", "title": "Chữ nhấn cách nhau ít nhất", "help": "Số nhỏ thì chữ nhấn dày, nhịp nhanh.", "kind": "number", "min": 0, "max": 10, "step": 0.5, "unit": "giây", "by": "check"},
+      {"to": ["lint:text_overlay_max_chars"], "codes": ["TEXT_OVERLAY_LENGTH"], "level": "warn", "title": "Chữ nhấn dài tối đa", "help": "Chữ nhấn càng ngắn càng dễ nhớ.", "kind": "number", "min": 8, "max": 60, "step": 1, "unit": "chữ cái", "by": "check"},
+      {"to": ["settings:accent.icon_px"], "title": "Cỡ icon", "help": "Bề rộng icon gắn trên thẻ phụ đề.", "kind": "number", "min": 120, "max": 400, "step": 10, "unit": "px", "by": "assistant"},
+      {"to": ["settings:accent.lower_third_sec"], "title": "Thẻ tên người nói hiện", "help": "Thẻ ghi tên và chức danh lúc người nói xuất hiện lần đầu.", "kind": "number", "min": 1, "max": 8, "step": 0.5, "unit": "giây", "by": "assistant"}
+    ]},
+    {"name": "Cắt ghép", "items": [
+      {"to": ["lint:min_segment_sec"], "codes": ["MIN_SEGMENT"], "level": "warn", "title": "Mỗi đoạn dài ít nhất", "help": "Đoạn quá ngắn làm hình giật.", "kind": "number", "min": 0.3, "max": 5, "step": 0.1, "unit": "giây", "by": "check", "by_kind": {"explainer": "assistant"}},
+      {"to": ["lint:cut_tail_breath_sec"], "codes": ["CUT_TIGHT"], "level": "warn", "title": "Khoảng thở cuối câu", "help": "Phần tiếng giữ lại sau chữ cuối để lời không bị cụt. Mức nhắc là chung cho các dòng khoảng thở.", "kind": "number", "min": 0, "max": 0.5, "step": 0.01, "unit": "giây", "by": "check"},
+      {"to": ["lint:cut_tail_max_sec"], "codes": ["CUT_TIGHT"], "level": "warn", "title": "Khoảng thở cuối câu, tối đa", "help": "Dài hơn thì nghe thành khoảng lặng.", "kind": "number", "min": 0, "max": 0.5, "step": 0.01, "unit": "giây", "by": "check"},
+      {"to": ["lint:cut_lead_sec"], "codes": ["CUT_TIGHT"], "level": "warn", "title": "Khoảng thở đầu câu", "help": "Phần tiếng giữ lại trước chữ đầu.", "kind": "number", "min": 0, "max": 0.5, "step": 0.01, "unit": "giây", "by": "check"},
+      {"codes": ["WORD_BOUNDARY"], "level": "block", "title": "Không cắt giữa chữ", "help": "Chỗ cắt phải nằm giữa hai chữ.", "kind": "level", "by": "check"}
+    ]},
+    {"name": "Hình chèn", "items": [
+      {"to": ["lint:broll_hold_min_sec"], "codes": ["BROLL_HOLD"], "level": "warn", "title": "Hình chèn giữ ít nhất", "help": "Hình thoáng qua thì người xem không kịp hiểu.", "kind": "number", "min": 0.5, "max": 5, "step": 0.1, "unit": "giây", "by": "check"},
+      {"to": ["lint:broll_static_max_sec"], "codes": ["BROLL_STATIC"], "level": "warn", "title": "Ảnh đứng yên tối đa", "help": "Lâu hơn thì nên có chuyển động hoặc đổi hình.", "kind": "number", "min": 1, "max": 10, "step": 0.5, "unit": "giây", "by": "check"},
+      {"to": ["lint:broll_footage_gap_min_sec"], "codes": ["BROLL_GAP", "BROLL_CUT_GAP"], "level": "warn", "title": "Hai hình chèn cách nhau ít nhất", "help": "Khoảng thấy lại người nói giữa hai hình chèn.", "kind": "number", "min": 0, "max": 10, "step": 0.5, "unit": "giây", "by": "check"},
+      {"to": ["settings:broll.zoom_max"], "title": "Phóng nhẹ che chỗ cắt, tối đa", "help": "Mức phóng trợ lý dùng để che chỗ cắt khi không có hình chèn.", "kind": "number", "min": 1, "max": 1.5, "step": 0.05, "unit": "lần", "by": "assistant"},
+      {"to": ["lint:zoom_max", "lint:zoom_warn"], "codes": ["ZOOM_LIMIT"], "level": "block", "title": "Phóng to tối đa", "help": "Tổng độ phóng so với footage gốc; phóng quá thì hình vỡ.", "kind": "number", "min": 1, "max": 2, "step": 0.05, "unit": "lần", "by": "check"}
+    ]},
+    {"name": "Hiệu ứng", "notes": {"explainer": "AI đọc danh sách này khi dựng cảnh. Máy chưa tự chặn hiệu ứng đã tắt."}, "items": [
+      {"to": ["effects:cut"], "only": "explainer", "title": "Ranh giới cảnh", "help": "Cách sang cảnh mới.", "kind": "list", "from": "effects", "by": "assistant"},
+      {"to": ["effects:enter"], "only": "explainer", "title": "Hình vào", "help": "Cách một hình hiện ra. “Nảy vào” bật tắt cùng “Chữ nhô lên” ở Chữ nhấn.", "kind": "list", "from": "effects", "by": "assistant"},
+      {"to": ["effects:accent"], "only": "explainer", "title": "Chữ nhấn", "help": "Cách chữ nhấn hiện ra. “Chữ nhô lên” bật tắt cùng “Nảy vào” ở Hình vào.", "kind": "list", "from": "effects", "by": "assistant"},
+      {"to": ["effects:point"], "only": "explainer", "title": "Chỉ điểm", "help": "Cách chỉ vào một vật trong hình.", "kind": "list", "from": "effects", "by": "assistant"},
+      {"to": ["settings:effects.sec"], "each": true, "title": "{name}: dài", "help": "Thời gian trợ lý cho hiệu ứng này chạy.", "kind": "number", "min": 0.3, "max": 5, "step": 0.1, "unit": "giây", "by": "assistant"},
+      {"to": ["settings:effects.mono_max_sec"], "title": "Trắng đen dài tối đa", "help": "Đoạn trắng đen dài hơn thì máy báo.", "kind": "number", "min": 1, "max": 6, "step": 0.5, "unit": "giây", "by": "check"},
+      {"to": ["settings:effects.speedlines_sec"], "title": "Tia tốc độ dài", "help": "Ngắn hơn hoặc dài hơn khoảng này thì máy báo.", "kind": "range", "min": 1, "max": 6, "step": 0.5, "unit": "giây", "by": "check"},
+      {"to": ["lint:fx_broll_gap_min_sec"], "codes": ["FX_BROLL_GAP"], "level": "warn", "title": "Hiệu ứng cách hình chèn ít nhất", "help": "Hiệu ứng sát hình chèn làm mắt bị rối.", "kind": "number", "min": 0, "max": 5, "step": 0.1, "unit": "giây", "by": "check"},
+      {"codes": ["FX_ONCE"], "level": "block", "title": "Mỗi hiệu ứng mạnh dùng một lần", "help": "Lặp lại thì hết ấn tượng.", "kind": "level", "by": "check"},
+      {"codes": ["FX_OVERLAP"], "level": "block", "title": "Không chồng hai hiệu ứng", "help": "Hai hiệu ứng cùng lúc làm rối hình.", "kind": "level", "by": "check"},
+      {"codes": ["FX_IN_BROLL"], "level": "block", "title": "Không đặt hiệu ứng lên hình chèn", "help": "Hiệu ứng chỉ chạy trên cảnh người nói.", "kind": "level", "by": "check"},
+      {"codes": ["FX_LENGTH"], "level": "warn", "title": "Hiệu ứng không quá dài", "help": "Mỗi hiệu ứng có độ dài hợp lý riêng, quá thì báo.", "kind": "level", "by": "check"}
+    ]},
+    {"name": "Tiếng đi với hiệu ứng", "items": [
+      {"to": ["settings:effects.sound"], "each": true, "title": "{name}", "help": "Tiếng trợ lý đặt khi dùng hiệu ứng này.", "kind": "choice", "from": "sounds", "by": "assistant"}
+    ]},
+    {"name": "Âm thanh", "items": [
+      {"to": ["lint:sfx_min_gap_sec"], "codes": ["SFX_GAP"], "level": "block", "title": "Âm thanh cách nhau ít nhất", "help": "Hai tiếng sát nhau nghe dồn và rối.", "kind": "number", "min": 0, "max": 5, "step": 0.1, "unit": "giây", "by": "check", "by_kind": {"explainer": "assistant"}},
+      {"to": ["settings:explainer.pop_rate"], "title": "Tỉ lệ hình mới có tiếng bật", "help": "Trong video giải thích; 0,5 là khoảng một nửa số hình mới có tiếng.", "kind": "number", "min": 0, "max": 1, "step": 0.1, "unit": "", "by": "assistant"},
+      {"to": ["settings:explainer.kick_db"], "title": "Độ to tiếng trống", "help": "Trong video giải thích; so với giọng đọc.", "kind": "number", "min": -30, "max": 0, "step": 1, "unit": "dB", "by": "assistant"},
+      {"to": ["settings:explainer.sfx_db"], "title": "Độ to các tiếng khác", "help": "Trong video giải thích; so với giọng đọc.", "kind": "number", "min": -30, "max": 0, "step": 1, "unit": "dB", "by": "assistant"},
+      {"to": ["lint:sfx_kind_max.thud"], "codes": ["SFX_KIND_MAX"], "level": "block", "title": "Trống đấm, tối đa mỗi video", "help": "Dùng chung mức nhắc với trống kick và âm trầm.", "kind": "number", "min": 0, "max": 10, "step": 1, "unit": "lần", "by": "check"},
+      {"to": ["lint:sfx_kind_max.kick"], "codes": ["SFX_KIND_MAX"], "level": "block", "title": "Trống kick, tối đa mỗi video", "help": "Dùng chung mức nhắc với trống đấm và âm trầm.", "kind": "number", "min": 0, "max": 10, "step": 1, "unit": "lần", "by": "check"},
+      {"to": ["lint:sfx_kind_max.bass"], "codes": ["SFX_KIND_MAX"], "level": "block", "title": "Âm trầm, tối đa mỗi video", "help": "Dùng chung mức nhắc với hai loại trống.", "kind": "number", "min": 0, "max": 10, "step": 1, "unit": "lần", "by": "check"},
+      {"to": ["settings:sfx.per_accent"], "title": "Mỗi chữ nhấn có một tiếng", "help": "Tắt thì trợ lý chỉ đặt tiếng ở chỗ cần.", "kind": "switch", "by": "assistant"},
+      {"to": ["settings:sfx.impact_db"], "title": "Độ to tiếng mạnh", "help": "Trống, tiếng sai, tiếng rung; so với giọng, số âm càng lớn càng nhỏ tiếng.", "kind": "range", "min": -30, "max": 0, "step": 1, "unit": "dB", "by": "assistant"},
+      {"to": ["settings:sfx.transition_db"], "title": "Độ to tiếng chuyển cảnh", "help": "Tiếng vút, tiếng lấp lánh; so với giọng.", "kind": "range", "min": -30, "max": 0, "step": 1, "unit": "dB", "by": "assistant"},
+      {"to": ["settings:sfx.ui_db"], "title": "Độ to tiếng nhỏ", "help": "Tiếng bật, tiếng bíp; so với giọng.", "kind": "range", "min": -30, "max": 0, "step": 1, "unit": "dB", "by": "assistant"},
+      {"to": ["settings:sfx.broll_volume"], "title": "Tiếng trên hình chèn, tối đa", "help": "0 là tắt, 1 là giữ nguyên độ to.", "kind": "number", "min": 0, "max": 1, "step": 0.05, "unit": "", "by": "assistant"},
+      {"to": ["lint:voice_level_max_lu"], "codes": ["VOICE_LEVEL"], "level": "warn", "title": "Giọng đọc và giọng quay lệch nhau tối đa", "help": "Lệch nhiều thì người xem phải chỉnh loa giữa chừng.", "kind": "number", "min": 1, "max": 8, "step": 0.5, "unit": "dB", "by": "check"},
+      {"to": ["settings:master.lufs"], "title": "Độ to cả video", "help": "Gần 0 hơn là to hơn; -14 đến -12 hợp mạng xã hội.", "kind": "number", "min": -20, "max": -9, "step": 0.5, "unit": "LUFS", "by": "machine"},
+      {"to": ["settings:master.peak_db"], "title": "Đỉnh âm thanh cao nhất", "help": "Chừa khoảng trống để tiếng không bị vỡ.", "kind": "number", "min": -6, "max": -1, "step": 0.5, "unit": "dB", "by": "machine"}
+    ]},
+    {"name": "Hình minh hoạ", "items": [
+      {"to": ["settings:drawing.style"], "title": "Phong cách vẽ", "help": "Hỏi: trợ lý hỏi bạn ở mỗi video.", "kind": "choice", "options": [["hỏi", "Hỏi mỗi video"], ["A", "Phong cách A"], ["B", "Phong cách B"]], "by": "assistant"},
+      {"to": ["settings:drawing.step_sec"], "title": "Mỗi bước vẽ hiện ít nhất", "help": "Hình vẽ hiện dần từng bước theo lời nói.", "kind": "number", "min": 0.3, "max": 3, "step": 0.1, "unit": "giây", "by": "assistant"},
+      {"to": ["settings:drawing.ai_images"], "title": "Ảnh tạo bằng AI", "help": "Ảnh AI luôn phải ghi nguồn trong hồ sơ video.", "kind": "choice", "options": [["không", "Không dùng"], ["khi được yêu cầu", "Chỉ khi bạn yêu cầu"], ["được dùng", "Trợ lý được tự dùng"]], "by": "assistant"}
+    ]},
+    {"name": "Video giải thích", "items": [
+      {"to": ["settings:explainer.scene_sec"], "title": "Mỗi cảnh dài", "help": "Cảnh dài quá thì chậm nhịp.", "kind": "range", "min": 2, "max": 15, "step": 0.5, "unit": "giây", "by": "assistant"},
+      {"to": ["settings:explainer.lead_sec"], "title": "Nghỉ trước câu đầu của cảnh", "help": "Khoảng lặng ngắn để mắt kịp nhìn cảnh mới.", "kind": "number", "min": 0, "max": 1, "step": 0.1, "unit": "giây", "by": "assistant"},
+      {"to": ["settings:explainer.hold_sec"], "codes": ["HOLD_DURATION_CHECK"], "level": "block", "title": "Giữ hình cuối cảnh", "help": "Hình đứng yên trước khi sang cảnh sau.", "kind": "number", "min": 0.3, "max": 2, "step": 0.1, "unit": "giây", "by": "check"},
+      {"to": ["css:--headline-size"], "only": "explainer", "title": "Cỡ tiêu đề", "help": "Tiêu đề trên mỗi cảnh.", "kind": "number", "min": 48, "max": 110, "step": 2, "unit": "px", "by": "machine"},
+      {"to": ["css:--caption-size"], "only": "explainer", "title": "Cỡ phụ đề", "help": "Chỉ cho video giải thích.", "kind": "number", "min": 48, "max": 100, "step": 2, "unit": "px", "by": "machine"},
+      {"to": ["css:--caption-bottom"], "only": "explainer", "title": "Phụ đề cách đáy khung", "help": "Đủ cao để nút của ứng dụng không che chữ.", "kind": "number", "min": 240, "max": 500, "step": 2, "unit": "px", "by": "machine"},
+      {"to": ["settings:explainer.red_every_sec"], "title": "Nhịp chữ đỏ", "help": "Khoảng bao lâu có một cụm đỏ trên phụ đề.", "kind": "range", "min": 3, "max": 60, "step": 1, "unit": "giây", "by": "assistant"},
+      {"to": ["settings:explainer.ring_max"], "title": "Vòng khoanh, tối đa mỗi video", "help": "Khoanh nhiều thì mất trọng tâm.", "kind": "number", "min": 0, "max": 10, "step": 1, "unit": "lần", "by": "assistant"},
+      {"codes": ["CAPTION_MIN_DURATION"], "level": "warn", "title": "Phụ đề hiện quá ngắn", "help": "Báo khi một câu phụ đề hiện dưới 1,8 giây.", "kind": "level", "by": "check"},
+      {"codes": ["MULTI_LAYER_CHOREOGRAPHY"], "level": "warn", "title": "Cảnh nhiều lớp", "help": "Báo khi một cảnh có dưới hai kiểu chuyển động.", "kind": "level", "by": "check"}
+    ]},
+    {"name": "Cách làm việc", "items": [
+      {"to": ["settings:work.hooks"], "title": "Số câu mở đầu để chọn", "help": "Trợ lý viết bấy nhiêu phương án mở đầu.", "kind": "range", "min": 1, "max": 5, "step": 1, "unit": "câu", "by": "assistant"},
+      {"to": ["settings:work.cta"], "title": "Kêu gọi cuối video", "help": "Bật thì trợ lý thêm câu kêu gọi ở cuối.", "kind": "switch", "by": "assistant"},
+      {"to": ["settings:work.batch"], "title": "Số cảnh dựng mỗi lô", "help": "Lô lớn thì ít lần dừng, lô nhỏ thì dễ sửa sớm.", "kind": "range", "min": 1, "max": 10, "step": 1, "unit": "cảnh", "by": "assistant"},
+      {"to": ["settings:work.score_min"], "title": "Điểm tối thiểu để gửi bản nháp", "help": "Trợ lý tự chấm, chưa đủ điểm thì sửa tiếp.", "kind": "number", "min": 0, "max": 100, "step": 5, "unit": "điểm", "by": "assistant"},
+      {"to": ["settings:work.stops"], "title": "Các lần dừng cho bạn xem", "help": "Bản nháp luôn dừng cho bạn xem trước khi xuất.", "kind": "list", "options": [["kịch bản", "Kịch bản"], ["hình mẫu", "Hình mẫu và giọng"], ["bản nháp", "Bản nháp"]], "always": ["bản nháp"], "by": "assistant"}
+    ]},
+    {"name": "Từ ngữ", "items": [
+      {"to": ["settings:words.fillers"], "title": "Từ đệm bị bỏ khỏi phụ đề", "help": "Tiếng nói vẫn giữ, chỉ phụ đề bỏ.", "kind": "list", "by": "machine"},
+      {"to": ["settings:words.spoken_forms"], "title": "Cách nói được viết lại", "help": "Phụ đề thay chữ bên trái bằng chữ bên phải.", "kind": "map", "by": "machine"},
+      {"to": ["spelling:pairs"], "codes": ["TRANSCRIPT_SPELLING"], "level": "warn", "title": "Lỗi chính tả hay gặp", "help": "Máy soi lời ghi tự động, thấy chữ bên trái thì gợi ý chữ bên phải.", "kind": "map", "by": "check"}
+    ]}
+  ]
+}

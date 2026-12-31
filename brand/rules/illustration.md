@@ -13,11 +13,11 @@
 
 ## Cách vẽ
 
-- Mỗi tập chọn một phong cách (Owner 11/12/2026):
+- Mỗi tập chọn một phong cách (Owner 11/12/2026; mặc định: {drawing.style}):
   - **A · bán thực**: ô da bo tròn, đổ bóng mềm, có thể cắt lớp mô.
   - **B · phẳng, dáng người** (mẫu: [1](../refs/broll-style-b-1.png), [2](../refs/broll-style-b-2.png)): đổ bóng mềm, dáng người mẫu, mặt rõ nét, mặc đồ tập ôm, ít nhãn.
 - Hình cận (ô da, lớp mô, đường mổ) do agent tự vẽ bằng [`tools.frame_kit`](../../tools/frame_kit/__init__.py). Không vẽ tay dáng người bằng SVG.
-- Chỉ dùng Gemini hoặc Google Flow khi Owner yêu cầu, rồi ghi nguồn (prompt, sha256, ngày) vào assets (Owner 12/12/2026).
+- Gemini hoặc Google Flow: {drawing.ai_images}; dùng thì ghi nguồn (prompt, sha256, ngày) vào assets (Owner 12/12/2026).
 - Nền: lưới vuông 108 px, nét 2 px màu xanh brand mờ 10% trên nền #F1F8F4, viền tối nhẹ. Không dùng sọc hay nền trắng trơn.
 - Lớp nổi: đổ bóng màu da, bóng mềm. Không dùng khối 2.5D nghiêng.
 - Nhãn "Hình minh hoạ" theo [STYLE](../STYLE.md). Hình giải phẫu nhìn là biết hình vẽ thì không cần; overlay `anim` hiện nhãn sẵn, tắt bằng `"label": false`.
@@ -31,7 +31,7 @@
 **1. Hiện từng bước từ hình tĩnh** (`tools.illustration_steps`), khi chỉ cần các phần lần lượt hiện ra:
 
 - Phần chưa tới lượt thì ẩn, không vẽ lại; bước cuối trùng bản đã duyệt.
-- Mỗi bước là một B-roll nối liền; bước sau cách lúc vào cảnh ≥ 0,8 s (build chặn).
+- Mỗi bước là một B-roll nối liền; bước sau cách lúc vào cảnh ≥ {drawing.step_sec} s (build chặn).
 - Tiếng blip cho bước mới: [sfx](sfx.md).
 
 **2. Cảnh động `anim`**, khi hình phải biến đổi (co lại, tụt xuống, nứt, khâu). Dùng lại cảnh có sẵn trước khi viết cảnh mới:

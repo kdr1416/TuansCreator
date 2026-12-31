@@ -8,7 +8,7 @@ import type { Overlay } from "../types";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const easeOut = Easing.bezier(0.22, 1, 0.36, 1);
-const RED = "#D7261E";
+export const RED = "var(--focus)", GREEN = "var(--primary)"; // the caption red and green (edopi-tokens.css)
 const SHADOW = "0 2px 4px rgba(0, 0, 0, 0.45), 0 6px 22px rgba(0, 0, 0, 0.35)";
 const OUT = 3; // style: accents fade out over ~3 frames
 
@@ -104,7 +104,6 @@ const whiteRing = (r: number, n: number) =>
     const a = (2 * Math.PI * i) / n;
     return `${(r * Math.cos(a)).toFixed(1)}px ${(r * Math.sin(a)).toFixed(1)}px 0 #FFFFFF`;
   }).join(", ");
-const GREEN = "#1B8556"; // var(--primary)
 const TEXT_SHADOW = `${whiteRing(5, 16)}, ${whiteRing(3, 8)}, 0 4px 20px rgba(0, 0, 0, 0.5)`;
 export const TYPE: React.CSSProperties = { fontFamily: FONT, fontWeight: 900, textTransform: "uppercase", letterSpacing: "-0.015em",
   color: GREEN, textShadow: TEXT_SHADOW, lineHeight: 1.0 };

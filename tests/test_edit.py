@@ -121,6 +121,48 @@ class ApplyTest(unittest.TestCase):
         self.assertNotEqual(self.path.read_bytes(), self.raw)
         self.assertEqual(self.props.read_bytes(), b"old props")
 
+    def undo(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = tool.main(["--episode", "demo", "undo"])
+        self.assertFalse((self.ep / "edit.tmp.json").exists())
+        return code, out.getvalue()
+
+    def test_undo_goes_one_change_back_each_time(self):
+        self.run_tool({"set": {"O1": {"size": 140}}})
+        second = self.path.read_bytes()
+        with mock.patch.object(tool.time, "strftime", return_value="20990101-000000"):  # the later change
+            self.run_tool({"set": {"O1": {"size": 150}}})
+        third = self.path.read_bytes()
+        code, out = self.undo()
+        self.assertEqual((code, self.path.read_bytes()), (0, second), out)
+        self.assertIn("O1.size: 150 → 140", out)
+        self.assertEqual(self.undo()[0], 0)
+        self.assertEqual(self.path.read_bytes(), self.raw)
+        self.assertEqual({p.read_bytes() for p in (self.ep / "build" / "history").glob("undone-*.json")}, {second, third})
+        self.assertEqual(json.loads(self.props.read_text(encoding="utf-8"))["durationInFrames"], 120)
+        code, out = self.undo()
+        self.assertEqual((code, self.path.read_bytes()), (2, self.raw))
+        self.assertIn("Không còn bản nào cũ hơn", out)
+
+    def test_undo_skips_a_copy_that_is_the_same_as_now(self):
+        self.build_error = ValueError("no media")
+        self.run_tool({"set": {"O1": {"size": 140}}})  # its build failed, so the copy it left is today's file
+        self.assertEqual(self.undo()[0], 2)
+        self.assertEqual(self.path.read_bytes(), self.raw)
+
+    def test_undo_that_cannot_build_changes_nothing(self):
+        history = self.ep / "build" / "history"
+        history.mkdir()
+        old = history / "edit-20260101-000000-abcdef.json"
+        old.write_bytes(self.raw.replace(b'"size": 92', b'"size": 140'))
+        self.build_error = ValueError("no media")
+        code, out = self.undo()
+        self.assertEqual(code, 2)
+        self.assertIn("no media", out)
+        self.assert_untouched()
+        self.assertEqual(list(history.iterdir()), [old])
+
 
 if __name__ == "__main__":
     unittest.main()

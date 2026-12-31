@@ -167,7 +167,7 @@ class BuildEditTest(unittest.TestCase):
             self.build()
         styles = self.root / "core/profiles/footage-edit/styles"
         styles.mkdir(parents=True)
-        shutil.copy(ROOT / "core/profiles/footage-edit/styles/footage-edit-punchy.json", styles)
+        shutil.copy(ROOT / "tests/fixtures/repo/core/profiles/footage-edit/styles/footage-edit-punchy.json", styles)
         (self.ep / "episode.json").write_text(json.dumps({"profile": "footage-edit", "style": "footage-edit-punchy"}),
                                               encoding="utf-8")
         props = self.build()
@@ -280,9 +280,9 @@ class BuildEditTest(unittest.TestCase):
 
     def test_long_speech_splits_into_caption_cards(self):
         words = [{"word": f" từ{i}", "start": i * 0.3, "end": i * 0.3 + 0.25} for i in range(30)]
-        chunks = build_edit.chunk_captions(words)
+        chunks = build_edit.chunk_captions(words, 56)
         self.assertGreater(len(chunks), 1)
-        self.assertTrue(all(len(" ".join(w["word"].strip() for w in c)) <= build_edit.CAPTION_MAX_CHARS for c in chunks))
+        self.assertTrue(all(len(" ".join(w["word"].strip() for w in c)) <= 56 for c in chunks))
 
 
 class TranscribeTest(unittest.TestCase):

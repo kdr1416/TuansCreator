@@ -1,0 +1,17 @@
+{
+  "mark": ["Dấu đúng, sai", "Đối chiếu sai và đúng, khen cụ thể"],
+  "sparkle": ["Chữ lấp lánh", "Lần đầu nêu tên sản phẩm"],
+  "burst": ["Con số bật lớn", "Con số then chốt"],
+  "spam": ["Chữ lặp phủ khung", "Từ khoá nhắc nhiều lần"],
+  "drop": ["Chữ rơi mạnh", "Khẳng định dứt khoát, kết luận"],
+  "reveal": ["Chữ hiện nhẹ", "Nhẹ nhàng, đồng cảm, giải thích"],
+  "stamp": ["Chữ đóng dấu", "Từ ngắn gây sốc, cảnh báo"],
+  "snap": ["Chữ bật ngang", "Lật ý, phản bác"],
+  "highlight": ["Tô sáng từ khoá", "Một cụm từ khoá trong câu, kết quả đẹp"],
+  "countup": ["Số đếm lên", "Tỉ lệ, số liệu hài lòng"],
+  "stone": ["Chữ rơi như đá", "Từ có nghĩa cứng, nặng"],
+  "warp": ["Chữ cong vẹo", "Từ có nghĩa méo, lệch"],
+  "press": ["Chữ bị ép dẹt", "Từ có nghĩa xẹp, mất lực"],
+  "swell": ["Chữ phồng lên", "Từ có nghĩa căng, đầy"],
+  "review": ["Thẻ lời khách", "Trích lời khách"]
+}

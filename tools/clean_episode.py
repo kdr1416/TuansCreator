@@ -20,8 +20,10 @@ import sys
 import time
 from pathlib import Path
 
+from tools import machine
+
 ROOT = Path(__file__).resolve().parents[1]
-TEMP = Path("D:/Temp/remotion")  # same folder as engines/remotion/remotion.config.ts
+TEMP = Path(machine.load()["temp"])  # same folder as engines/remotion/remotion.config.ts
 RENDER = re.compile(r"^(render|draft|trial|final-render|g\d\w*-(render|draft|preview))", re.I)
 RAW = re.compile(r"render|-video", re.I)  # not mastered: never "the newest draft"
 NAMED = re.compile(r"[\w.\-]+\.(?:mp4|mov|webm|mkv|jpe?g|png|webp|wav)")

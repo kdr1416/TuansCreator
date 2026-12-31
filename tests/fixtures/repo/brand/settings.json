@@ -1,0 +1,30 @@
+{
+  "caption": {"size": 86, "top": 450, "shadow": true, "phrase": true, "min_sec": 1.2, "max_chars": 56, "font": "bebas"},
+  "accent": {"top": 260, "min_sec": 1.2, "size": 150, "icon_px": 240, "lower_third_sec": 3},
+  "broll": {"zoom_max": 1.2},
+  "effects": {
+    "sec": {"chroma": 1, "shake": 0.5, "dolly": 1, "ghost": [1, 2], "focuspull": 1, "spotlight": 1.5, "cinebars": [2, 4], "lightleak": [2, 3]},
+    "mono_max_sec": 3.5,
+    "speedlines_sec": [2, 5],
+    "sound": {
+      "punch": "sfx-kick", "whip": "sfx-whoosh", "flash": "sfx-shimmer", "iris": "sfx-swoosh", "pop": "sfx-pop", "split": "sfx-pop",
+      "annotation": "sfx-blip", "mono": null, "invert": null, "alert": "sfx-alert", "glitch": "sfx-alert-bass", "chroma": null,
+      "shake": "sfx-rumble", "speedlines": "sfx-wrong", "punchzoom": "sfx-zoom", "shockwave": "sfx-kick", "heartbeat": "sfx-kick",
+      "dolly": "accent", "ghost": "accent", "focuspull": "accent", "spotlight": "sfx-swoosh-short", "cinebars": null,
+      "warmglow": "sfx-reveal", "lightleak": "sfx-glimmer", "sunrays": "sfx-glimmer", "shine": "sfx-shimmer", "softring": "sfx-chime",
+      "stars": "sfx-chime", "hearts": "sfx-shimmer", "float": "sfx-pop", "blur": null
+    }
+  },
+  "sfx": {"impact_db": [-4, -2], "transition_db": [-8, -5], "ui_db": [-12, -9], "broll_volume": 0.5, "per_accent": true},
+  "master": {"lufs": -12, "peak_db": -1},
+  "drawing": {"style": "hỏi", "step_sec": 0.8, "ai_images": "khi được yêu cầu"},
+  "explainer": {
+    "hold_sec": 0.8, "scene_sec": [4, 7], "lead_sec": 0.2, "red_every_sec": [10, 12], "ring_max": 4, "pop_rate": 0.5,
+    "kick_db": -4, "sfx_db": -7
+  },
+  "work": {"hooks": [2, 3], "cta": false, "batch": [3, 6], "score_min": 80},
+  "words": {
+    "fillers": ["á", "à", "ạ", "ờ", "ừ", "ừm", "dạ"],
+    "spoken_forms": {"hông": "không", "hổng": "không"}
+  }
+}

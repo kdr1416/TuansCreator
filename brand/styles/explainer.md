@@ -18,9 +18,9 @@
 | Tên | Giá trị | Token hoặc nguồn |
 | --- | --- | --- |
 | `frame` | 1080×1920, 30 fps | STYLE.md |
-| `scene` | 4–7 s mỗi cảnh | |
-| `lead` | 0.2 s trước câu đầu của cảnh | |
-| `hold` | 0.8 s (cho phép 0.8–1.2 s) | |
+| `scene` | {explainer.scene_sec} s mỗi cảnh | |
+| `lead` | {explainer.lead_sec} s trước câu đầu của cảnh | |
+| `hold` | {explainer.hold_sec} s (cho phép 0.8–1.2 s) | |
 | `media-h` | 40–70% chiều cao khung | |
 | `gap` | khoảng giữa các khối và với phụ đề | `--block-gap` |
 | `safe` | vùng an toàn | `--safe-*` |
@@ -29,13 +29,13 @@
 | `stroke` | nét vòng khoanh và mũi tên; vẽ trong 14 khung | `--focus-stroke` |
 | `stage` | nền sáng và lưới vuông (`--primary` 10%) | `--stage-light` `--grid-step` `--grid-line` |
 | `reveal` | 12–18 khung; fade-up ≤ 24px; camera ≤ 12px | |
-| `red-rate` | khoảng 1 cụm đỏ trên phụ đề mỗi 10–12 s | |
-| `ring-rate` | ≤ 1 lần mỗi 20 s và ≤ 4 lần mỗi tập (70–120 s) | |
+| `red-rate` | khoảng 1 cụm đỏ trên phụ đề mỗi {explainer.red_every_sec} s | |
+| `ring-rate` | ≤ 1 lần mỗi 20 s và ≤ {explainer.ring_max} lần mỗi tập (70–120 s) | |
 | `flash-max` | ≤ 3 lần chớp mỗi giây | |
-| `sfx-gap` | ≥ 0.8 s (24 khung) giữa hai tiếng | |
-| `sfx-level` | kick: giọng −4 dB; mọi tiếng khác: giọng −7 dB | |
-| `pop-rate` | khoảng ½ số thành phần mới | |
-| `master` | −12 LUFS, ≤ −1 dBTP, LRA ≤ 4 LU | |
+| `sfx-gap` | ≥ {lint.sfx_min_gap_sec} s giữa hai tiếng | |
+| `sfx-level` | kick: giọng {explainer.kick_db} dB; mọi tiếng khác: giọng {explainer.sfx_db} dB | |
+| `pop-rate` | khoảng {explainer.pop_rate} số thành phần mới | |
+| `master` | {master.lufs} LUFS, ≤ {master.peak_db} dBTP, LRA ≤ 4 LU | |
 
 ## 3. Nguyên tắc
 
@@ -111,10 +111,10 @@ Chỉ dùng hiệu ứng trong catalog; tên là khái niệm chung, engine tự
 
 | Chỗ dùng | Hiệu ứng |
 | --- | --- |
-| Ranh giới cảnh | `punch`, `whip`, `flash` |
-| Ảnh, clip, minh hoạ vào | `iris`, `push`, `pop`, `split`, `fade` |
-| Chữ nhấn | `slam`, `pop`, `mask`, `marker`, `underline`, `stack` |
-| Chỉ điểm | `circle`, `arrow` (theo §9) |
+| Ranh giới cảnh | {fx.cut} |
+| Ảnh, clip, minh hoạ vào | {fx.enter} |
+| Chữ nhấn | {fx.accent} |
+| Chỉ điểm | {fx.point} (theo §9) |
 | Hình phức tạp | tách lớp, hiện theo bước của lời đọc |
 
 - **EX-MOT-1 (Phải).** Dùng ease-out trong khoảng `reveal`. Không bounce kéo dài, không vòng lặp, không nhấp nháy, không hạt trôi, không count-up.

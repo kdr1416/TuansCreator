@@ -9,8 +9,8 @@ description: Gate G1, both profiles. Use when turning an article, notes or foota
 
 ## Các bước
 
-1. **Ý chính.** Một thông điệp, đối tượng, điều người xem cần hiểu, điểm ngoặt, câu kết (mặc định không CTA). Giữ nguồn và vị trí nguồn cho mọi số liệu, trích dẫn, sự kiện. Kể đúng mức chứng cứ nguồn cho phép.
-2. **Hook.** 2–3 phương án, mỗi phương án: câu đầu, khung hình đầu, điều video sẽ trả lời. Chấm 0–2 mỗi tiêu chí: rõ khi tắt tiếng, cụ thể có nguồn, vào ý trong 3–5 s, thân bài trả đúng điều hứa. Ưu tiên hình thật mở đầu.
+1. **Ý chính.** Một thông điệp, đối tượng, điều người xem cần hiểu, điểm ngoặt, câu kết (CTA cuối video: {work.cta}). Giữ nguồn và vị trí nguồn cho mọi số liệu, trích dẫn, sự kiện. Kể đúng mức chứng cứ nguồn cho phép.
+2. **Hook.** {work.hooks} phương án, mỗi phương án: câu đầu, khung hình đầu, điều video sẽ trả lời. Chấm 0–2 mỗi tiêu chí: rõ khi tắt tiếng, cụ thể có nguồn, vào ý trong 3–5 s, thân bài trả đúng điều hứa. Ưu tiên hình thật mở đầu.
 3. **Lời.** Theo profile (bảng dưới). Đọc thành tiếng, tính thời lượng gồm khoảng nghỉ; cắt ý lặp khi vượt mục tiêu.
 4. **Claim.** `claims.csv` (UTF-8 có BOM): `claim_id, scene_ids, claim, source_url, source_locator, review_note, medical_status, legal_status`. Trạng thái `pending` tới khi bác sĩ/pháp lý duyệt; đưa các điểm cần duyệt vào mục "Mở" của `decisions.md`.
 5. **Tư liệu.** `assets.csv`: mỗi ảnh/clip/sơ đồ có chức năng trong cảnh, nguồn, quyền, phạm vi, riêng tư, dự phòng cho asset quan trọng chưa xác nhận. Tư liệu mới vào `source/media/inbox/` + `ghi-chu.csv` (xử lý ở [video-look](../video-look/SKILL.md)).

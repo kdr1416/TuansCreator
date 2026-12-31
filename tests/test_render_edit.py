@@ -53,6 +53,14 @@ class RenderEditTest(unittest.TestCase):
                 render_edit.keep_old(out, history)
             self.assertEqual([len(list(history.glob(f"{n}-*.mp4"))) for n in ("draft-g4", "final")], [1, 2])
 
+    def test_edit_changed_during_the_render_leaves_the_draft_old(self) -> None:
+        edit, out = self.root / "edit.json", self.root / "draft.mp4"
+        for edited, older in ((900, False), (1500, True)):
+            edit.write_text("x"), out.write_text("x")
+            os.utime(edit, (edited, edited)), os.utime(out, (2000, 2000))
+            render_edit.keep_stale(edit, out, 1000)
+            self.assertEqual(out.stat().st_mtime < edit.stat().st_mtime, older)
+
 
 class CheckRenderTest(unittest.TestCase):
     def setUp(self) -> None:
@@ -84,6 +92,15 @@ class CheckRenderTest(unittest.TestCase):
         self.assertIn("DOUBLE_CUT", warnings)
         self.assertIn("DARK_FRAME", warnings)
         self.assertEqual(blockers, [])
+
+    def test_voice_level_follows_the_settings(self) -> None:
+        rules = self.root / "core" / "profiles" / "footage-edit" / "rules.json"
+        rules.parent.mkdir(parents=True)
+        for number, level, expected in ((2.5, "warn", ([], ["VOICE_LEVEL"])), (5, "warn", ([], [])), (2.5, "off", ([], [])), (2.5, "block", (["VOICE_LEVEL"], []))):
+            rules.write_text(json.dumps({"lint_edit": {"voice_level_max_lu": number}, "levels": {"VOICE_LEVEL": level}}), encoding="utf-8")
+            with self.subTest(number=number, level=level), mock.patch.object(check_render, "ROOT", self.root), \
+                    mock.patch.object(check_render, "lufs", side_effect=[-14.0, -18.0]):
+                self.assertEqual(self.codes("mine.mp4"), expected)
 
 
 if __name__ == "__main__":

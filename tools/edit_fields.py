@@ -11,10 +11,11 @@ from tools import build_edit as B
 from tools import lint_punchy as L
 from tools import plan_edit as P
 from tools.edit import REFS
+from videocreator_harness.profile import data_root
 
 ROOT = Path(__file__).resolve().parents[1]
 CARD = ROOT / "docs" / "edit-fields.md"
-STYLES = ROOT / "core" / "profiles" / "footage-edit" / "styles"
+STYLES = data_root(ROOT) / "core" / "profiles" / "footage-edit" / "styles"
 
 
 def names(values):
@@ -26,8 +27,6 @@ def render() -> str:
     for path in sorted(STYLES.glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         styles.append(f"- `{path.stem}`: {names(data.get('effects', []))}. Cần ghi `overrides`: {names(data.get('opt_in', [])) or 'không'}.")
-    max_len = ", ".join(f"`{k}` ≤ {v} s" for k, v in L.MAX_LEN.items())
-    low, high = B.SPEEDLINES_SEC
     return f"""<!-- Sinh từ code bằng `python -B -m tools.edit_fields`. Không sửa tay. -->
 
 # Trường của edit.json (footage-edit)
@@ -36,7 +35,7 @@ Sửa bằng `python -B -m tools.edit`. Giây tính từ đầu đoạn (`segmen
 
 ## Gốc
 
-`revision` `status` `transcript` `note` `segments` `overlays` `sfx` · `fps` (30) · `media` {{assetId: đường dẫn thay}} · `aroll`: `"audio"` khi tập chỉ có tiếng · `captionStyle` {{`size` `shadow` `top` `phrase` `yieldTo` `calmUnderAccent` `dodge`}} · `grade` {{`saturation` `red` `blue` `gamma` `contrast` `soften`}} · `cine` {{`rack` `drift` `grain` `leak`: [id đoạn]}}
+`revision` `status` `transcript` `note` `segments` `overlays` `sfx` · `fps` (30) · `media` {{assetId: đường dẫn thay}} · `aroll`: `"audio"` khi tập chỉ có tiếng · `captionStyle`: `"settings"` (cấu hình chung, dùng cho tập mới) hoặc {{`size` `shadow` `top` `phrase` `yieldTo` `calmUnderAccent` `dodge`}} · `grade` {{`saturation` `red` `blue` `gamma` `contrast` `soften`}} · `cine` {{`rack` `drift` `grain` `leak`: [id đoạn]}}
 
 ## segments
 
@@ -48,7 +47,7 @@ Sửa bằng `python -B -m tools.edit`. Giây tính từ đầu đoạn (`segmen
 ## overlays
 
 Chung: `id` `type` `segment` `start` `end` `claimIds` `note` (hiện thành dòng nhỏ dưới `text` và `lower-third`; loại khác chỉ là ghi chú). Trỏ tới mục khác: {names(REFS)}.
-`say`: chữ đúng như lời; bộ xếp tự tính `start` `end` `beats` `leadAt` `wordAt`. Chữ trong `(…)` chỉ để tìm đúng chỗ, không hiện. Mỗi thẻ hiện ≥ {P.ACCENT_MIN_SEC:g} s.
+`say`: chữ đúng như lời; bộ xếp tự tính `start` `end` `beats` `leadAt` `wordAt`. Chữ trong `(…)` chỉ để tìm đúng chỗ, không hiện. Mỗi thẻ hiện ≥ {{accent.min_sec}} s.
 
 | `type` | Trường riêng |
 | --- | --- |
@@ -73,7 +72,7 @@ Chung: `id` `type` `segment` `start` `end` `claimIds` `note` (hiện thành dòn
 {names(B.FRAME_FX)}
 
 - Động vào khung quay, mỗi lúc một cái: {names(L.CAMERA)}. Ánh sáng nền, mỗi lúc một cái: {names(L.AMBIENT)}.
-- Tối đa một lần mỗi video: {names(L.ONCE)}. Độ dài: {max_len}, `speedlines` {low:g}–{high:g} s. Nháy ≤ {L.FLICKER_MAX} lần/giây.
+- Tối đa một lần mỗi video: {names(L.ONCE)}. Độ dài: `mono` ≤ {{effects.mono_max_sec}} s, `spam` ≤ {L.MAX_LEN['spam']} s, `speedlines` {{effects.speedlines_sec}} s. Nháy ≤ {L.FLICKER_MAX} lần/giây.
 - Không đặt trên B-roll: {names(L.OFF_BROLL)}.
 
 ### Style được bật

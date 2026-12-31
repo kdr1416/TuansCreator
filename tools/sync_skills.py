@@ -41,14 +41,14 @@ def rewrite_links(text: str, src_dir: Path, dst_dir: Path) -> str:
     return LINK.sub(fix, text)
 
 
-def broken_links(path: Path) -> list[str]:
-    text = path.read_text(encoding="utf-8")
+def broken_links(path: Path, text: str | None = None) -> list[str]:
+    text = path.read_text(encoding="utf-8") if text is None else text
     return [m.group(1) for m in LINK.finditer(text)
             if _is_relative(m.group(1)) and not (path.parent / m.group(1)).exists()]
 
 
-def render(name: str, target_root: Path = TARGET) -> str:
-    text = (SOURCE / name / "SKILL.md").read_text(encoding="utf-8")
+def render(name: str, target_root: Path = TARGET, text: str | None = None) -> str:
+    text = (SOURCE / name / "SKILL.md").read_text(encoding="utf-8") if text is None else text
     body = rewrite_links(text, SOURCE / name, target_root / name)
     if body.startswith("---\n"):  # keep YAML front matter first
         end = body.index("\n---\n", 4) + 5

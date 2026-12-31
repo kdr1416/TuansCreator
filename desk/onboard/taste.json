@@ -1,0 +1,10 @@
+[
+ {"id": "sfx-gap", "question": "Tiếng động dày hay thưa?", "setting": "lint.sfx_min_gap_sec", "a": 0.8, "b": 2, "names": ["Dày", "Thưa"]},
+ {"id": "thud", "question": "Có dùng tiếng thụp trầm không?", "setting": "lint.sfx_kind_max.thud", "a": 2, "b": 0, "names": ["Có, ít thôi", "Không"]},
+ {"id": "zoom", "question": "Phóng to mạnh hay nhẹ?", "setting": "lint.zoom_max", "a": 1.5, "b": 1.2, "names": ["Mạnh", "Nhẹ"]},
+ {"id": "text-gap", "question": "Chữ nhấn hiện dày hay thưa?", "setting": "lint.text_overlay_min_gap_sec", "a": 1, "b": 4, "names": ["Dày", "Thưa"]},
+ {"id": "text-length", "question": "Chữ nhấn dài hay ngắn?", "setting": "lint.text_overlay_max_chars", "a": 32, "b": 18, "names": ["Dài", "Ngắn"]},
+ {"id": "broll-hold", "question": "Hình chèn đổi nhanh hay chậm?", "setting": "lint.broll_hold_min_sec", "a": 1, "b": 2, "names": ["Nhanh", "Chậm"]},
+ {"id": "broll-gap", "question": "Nghỉ ngắn hay dài giữa hai hình chèn?", "setting": "lint.broll_footage_gap_min_sec", "a": 2.5, "b": 5, "names": ["Ngắn", "Dài"]},
+ {"id": "fx-gap", "question": "Hiệu ứng đứng sát hay xa hình chèn?", "setting": "lint.fx_broll_gap_min_sec", "a": 1.5, "b": 3, "names": ["Sát", "Xa"]}
+]

@@ -1,0 +1,18 @@
+{
+  "punch": ["Hiệu ứng chỗ cắt", "transIn: \"punch\"", "Phóng nhanh", "Khung hình phóng nhanh khi sang cảnh mới"],
+  "whip": ["Hiệu ứng chỗ cắt", "transIn: \"whip\"", "Lướt ngang", "Khung hình lướt sang ngang, mờ theo chiều lướt"],
+  "flash": ["Hiệu ứng chỗ cắt", "transIn: \"flash\"", "Chớp trắng", "Chớp trắng một lần khi sang cảnh mới"],
+  "iris": ["Hiệu ứng hình chèn", "enter: \"iris\"", "Mở tròn", "Hình chèn mở ra từ một vòng tròn"],
+  "push": ["Hiệu ứng hình chèn", "\"push\"", "Đẩy vào", "Hình chèn đẩy khung hình cũ ra"],
+  "enter-pop": ["Hiệu ứng hình chèn", "enter: \"pop\"", "Nảy vào", "Hình chèn nảy vào khung"],
+  "fade": ["Hiệu ứng hình chèn", "fadeIn", "Hoà hình", "Hình chèn hiện dần lên từ footage"],
+  "split": ["Hiệu ứng hình chèn", "enter: \"split\"", "Nửa trên khung", "Footage thật cần xem cùng lúc với người nói"],
+  "circle": ["Hiệu ứng chỉ vào hình", "circle", "Vòng khoanh", "Khoanh một vật cụ thể trong khung"],
+  "arrow": ["Hiệu ứng chỉ vào hình", "arrow", "Mũi tên", "Chỉ vào một vật cụ thể trong khung"],
+  "slam": ["Hiệu ứng chữ nhấn", "slam", "Chữ đập xuống", "Từng từ rơi xuống, cả cụm rung khi chạm"],
+  "pop": ["Hiệu ứng chữ nhấn", "pop", "Chữ nhô lên", "Câu nhấn trung tính, dùng nhiều nhất"],
+  "mask": ["Hiệu ứng chữ nhấn", "mask", "Chữ trượt lên", "Từng từ trượt lên từ một đường ẩn"],
+  "marker": ["Hiệu ứng chữ nhấn", "marker", "Dải màu sau chữ", "Cụm ngắn mô tả đặc điểm, tình trạng"],
+  "underline": ["Hiệu ứng chữ nhấn", "underline", "Gạch chân", "Cụm ngắn mô tả đặc điểm, tình trạng"],
+  "stack": ["Hiệu ứng chữ nhấn", "stack", "Mỗi từ một dòng", "Các từ vào lần lượt, xếp thành cột"]
+}

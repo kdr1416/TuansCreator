@@ -629,8 +629,11 @@
     return Promise.all(
       registeredVideos.map(
         (v) =>
-          new Promise((resolve) => {
+          new Promise((resolve, reject) => {
             const ok = () => !v.seeking && Number(v.readyState) >= 2;
+            // A missing or broken file never becomes ready: say which one instead of waiting forever.
+            const broken = () => reject(new Error(`Không mở được video: ${v.currentSrc || v.src}`));
+            if (v.error) return broken();
             if (ok() || typeof v.addEventListener !== "function") return resolve();
             const done = () => {
               if (!ok()) return;
@@ -638,6 +641,7 @@
               resolve();
             };
             ["seeked", "loadeddata", "canplay"].forEach((t) => v.addEventListener(t, done));
+            v.addEventListener("error", broken, { once: true });
           })
       )
     );

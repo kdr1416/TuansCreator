@@ -1,11 +1,11 @@
 ---
 name: video-build
-description: Gate G3, both profiles. Use when building or fixing scenes or segments after G2: explainer HTML scenes with the EDOPI Kit, footage-edit overlays and B-roll in edit.json, SFX planning, self-checks, and a contact sheet per batch of 3–6 scenes for the Owner. Also use for "sửa cảnh S0x" or "chỉnh SFX".
+description: Gate G3, both profiles. Use when building or fixing scenes or segments after G2: explainer HTML scenes with the EDOPI Kit, footage-edit overlays and B-roll in edit.json, SFX planning, self-checks, and a contact sheet per batch of scenes for the Owner. Also use for "sửa cảnh S0x" or "chỉnh SFX".
 ---
 
 # Build (cổng G3 · khung theo lô)
 
-Dựng theo lô 3–6 cảnh/đoạn đã qua G2, tự kiểm, rồi giao ảnh tổng của lô. Không dừng giữa các cảnh trong lô. Luật hình gọi theo mã (`EX-…`) trong [style explainer](../../../brand/styles/explainer.md) hoặc [style footage-edit](../../../brand/styles/footage-edit.md). Đọc `decisions.md` và frame đã duyệt ở G2.
+Dựng theo lô {work.batch} cảnh/đoạn đã qua G2, tự kiểm, rồi giao ảnh tổng của lô. Không dừng giữa các cảnh trong lô. Luật hình gọi theo mã (`EX-…`) trong [style explainer](../../../brand/styles/explainer.md) hoặc [style footage-edit](../../../brand/styles/footage-edit.md). Đọc `decisions.md` và frame đã duyệt ở G2.
 
 ## explainer: cảnh HTML theo Kit
 

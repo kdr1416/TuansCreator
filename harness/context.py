@@ -13,6 +13,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
+from videocreator_harness import settings
 from videocreator_harness.episode import file_fingerprint, local_path, read_object
 
 
@@ -95,7 +96,10 @@ def read_context(root: Path, episode_id: str) -> dict:
             raise ValueError("invalid episode style")
         profile = episode.get("profile", "explainer")
         record_path = _relative(root, core, f"profiles/{profile}/styles/{style}.json")
-        record = read_object(record_path) if record_path.is_file() else {}
+        try:
+            record = read_object(record_path) if record_path.is_file() else {}
+        except ValueError:  # shared_numbers names the broken file
+            record = {"extends": profile}
         if not record:
             warnings.append(f"style record missing: {record_path.relative_to(root).as_posix()}")
         elif record.get("extends") != profile:
@@ -127,11 +131,25 @@ def gate_docs(root: Path, approved: str, profile: str) -> list[str]:
     return found
 
 
-def active_episode(root: Path) -> str:
-    """The episode whose decisions or edit changed last."""
+def shared_numbers(root: Path, docs: list[str], style: str | None, profile: str | None = None) -> list[str]:
+    """The value of every {name} these files use for this kind of video, how the work is run (group "work") and the effects turned off."""
+    texts = [(root / doc).read_text(encoding="utf-8") for doc in docs if (root / doc).is_file()]
+    found = [name for text in texts for name in settings.names(text)]
+    try:
+        if (root / "brand" / "settings.json").is_file():
+            found += [f"work.{key}" for key in settings.load(root, profile, style)["work"]]
+        values = [f"{name} {settings.show(settings.resolve(name, root, style, profile))}" for name in dict.fromkeys(found)]
+        off = settings.explainer_effects(root, on=False) if profile == "explainer" else []
+    except ValueError as error:
+        return [f"! {error}"]
+    return ([f"Thông số: {' · '.join(values)}"] if values else []) + ([f"Hiệu ứng đang tắt: {', '.join(off)}"] if off else [])
+
+
+def active_episode(root: Path) -> str | None:
+    """The episode whose decisions or edit changed last; None on a computer that has none yet."""
     files = [*root.glob("episodes/*/decisions.md"), *root.glob("episodes/*/edit.json")]
     if not files:
-        raise ValueError("no episode found")
+        return None
     return max(files, key=lambda path: path.stat().st_mtime).parent.name
 
 
@@ -225,8 +243,11 @@ def summary(root: Path, episode_id: str) -> list[str]:
             lines += [f"  … và {len(rows) - 8} dòng nữa"] if len(rows) > 8 else []
 
     docs = [e["path"] for e in context["entries"] if e["layer"] == "brand" and e["path"].endswith(".md")]
+    docs += [own for own in ["brand/rules/rieng.md"] if (root / own).is_file()]  # rules added on the page
     profile = record.get("profile", "explainer")
-    lines.append("Đọc: " + ", ".join(dict.fromkeys([f"{here}/AGENTS.md", *gate_docs(root, done[0], profile), *docs])))
+    docs = list(dict.fromkeys([f"{here}/AGENTS.md", *gate_docs(root, done[0], profile), *docs]))
+    lines.append("Đọc: " + ", ".join(docs))
+    lines += shared_numbers(root, docs, record.get("style"), profile)
     lines += [f"! {warning}" for warning in context["warnings"]]
     return lines
 
@@ -241,7 +262,9 @@ def main(argv=None):
     try:
         root = Path.cwd().resolve()
         episode_id = args.episode or active_episode(root)
-        if args.json:
+        if not episode_id:
+            print("\n".join(["Chưa có video nào.", *shared_numbers(root, [], None)]))
+        elif args.json:
             print(json.dumps(read_context(root, episode_id), ensure_ascii=True, indent=2))
         else:
             print("\n".join(summary(root, episode_id)))

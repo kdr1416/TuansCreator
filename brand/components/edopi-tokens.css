@@ -23,6 +23,26 @@
     url("../fonts/barlow/Barlow-Bold.ttf") format("truetype");
 }
 
+@font-face {
+  font-family: "Be Vietnam Pro";
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src:
+    url("/brand/fonts/be-vietnam-pro/ttf/BeVietnamPro-Bold.ttf") format("truetype"),
+    url("../fonts/be-vietnam-pro/ttf/BeVietnamPro-Bold.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src:
+    url("/brand/fonts/montserrat/Montserrat-wght.ttf") format("truetype"),
+    url("../fonts/montserrat/Montserrat-wght.ttf") format("truetype");
+}
+
 :root {
   /* WCAG-verified EDOPI palette */
   --bg-top: #F4FAF6;

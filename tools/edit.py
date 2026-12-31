@@ -7,6 +7,7 @@
      "set": {"O-P1a": {"size": 160, "note": null}, "root": {"revision": "r8"}},
      "add": {"overlays": [{"id": "FX-P9", "type": "fx", "fx": "shake", "segment": "E01", "after": "O-P1a"}]}}
     JSON
+    python -B -m tools.edit --episode <id> undo                 # back to the file before the last change
 
 Order: remove, set (JSON merge patch: null drops a field, a list is replaced whole), add (`after`: an id, null = first;
 default last). A change that brings a new lint blocker or fails to build leaves edit.json and props.json as they were.
@@ -195,6 +196,47 @@ def show(path: Path, episode_id: str, ids: list[str]) -> dict:
     return props
 
 
+def put_props(path: Path, props: dict) -> str:
+    """Write build/props.json; the error, or ""."""
+    out, temp = path.parent / "build" / "props.json", path.with_name("edit.tmp.json")
+    try:
+        temp.write_text(json.dumps(props, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        os.replace(temp, out)
+    except OSError as failed:
+        temp.unlink(missing_ok=True)
+        return str(failed)
+    return ""
+
+
+def undo(path: Path, episode_id: str) -> tuple[int, dict, list[str]]:
+    """Back to the newest copy in build/history/, which leaves the history; today's file stays there as undone-….json."""
+    raw = path.read_bytes()
+    history = path.parent / "build" / "history"
+    copies = sorted(history.glob("edit-" + "[0-9]" * 8 + "-" + "[0-9]" * 6 + "-*.json"), key=lambda p: (p.name[:20], p.stat().st_mtime_ns))
+    while copies and copies[-1].read_bytes() == raw:  # left by a change that could not be built
+        copies.pop().unlink()
+    if not copies:
+        raise EditError("Không còn bản nào cũ hơn")
+    old = copies[-1].read_bytes()
+    before, after = (json.loads(data.decode("utf-8-sig")) for data in (raw, old))
+    kept = history / f"undone-{time.strftime('%Y%m%d-%H%M%S')}-{file_fingerprint(path)[:6]}.json"
+    kept.write_bytes(raw)
+    temp = path.with_name("edit.tmp.json")
+    temp.write_bytes(old)
+    os.replace(temp, path)
+    props, error = try_build(episode_id)
+    error = error or put_props(path, props)
+    if error:
+        path.write_bytes(raw)
+        kept.unlink()
+        raise EditError(f"bản cũ {copies[-1].name} không dựng được: {error}")
+    copies[-1].unlink()
+    print("\n".join(diff(before, after)))
+    print(f"Đã quay lại bản trước và build. Còn {len(copies) - 1} bản cũ hơn. Bản vừa bỏ: build/history/{kept.name}")
+    was, now = items(before), items(after)
+    return 0, props, [i for i in now if was.get(i) != now[i]]
+
+
 def apply(path: Path, episode_id: str, change: dict, dry_run: bool) -> tuple[int, dict, list[str]]:
     """(exit code, props when built, ids changed or added)."""
     raw = path.read_bytes()
@@ -238,14 +280,7 @@ def apply(path: Path, episode_id: str, change: dict, dry_run: bool) -> tuple[int
         print("Đã ghi edit.json, chưa build vì còn lỗi chặn có sẵn.")
         return 0, {}, []
     props, error = try_build(episode_id)
-    out = path.parent / "build" / "props.json"
-    try:
-        if not error:
-            temp.write_text(json.dumps(props, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-            os.replace(temp, out)
-    except OSError as failed:
-        temp.unlink(missing_ok=True)
-        error = str(failed)
+    error = error or put_props(path, props)
     if error:
         path.write_bytes(raw)
         print(f"Build lỗi, đã trả lại edit.json: {error}")
@@ -265,10 +300,10 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--episode", required=True)
     sub = p.add_subparsers(dest="command", required=True)
-    one, two = sub.add_parser("show"), sub.add_parser("apply")
+    one, two, three = sub.add_parser("show"), sub.add_parser("apply"), sub.add_parser("undo", help="Back to the file before the last change")
     one.add_argument("ids", nargs="*")
     two.add_argument("--dry-run", action="store_true")
-    for s in (one, two):
+    for s in (one, two, three):
         s.add_argument("--sheet", action="store_true", help="Three frames of each item (show: of the ids named)")
         s.add_argument("--at", default="", help="Seconds, e.g. 12.4,15")
     a = p.parse_args(argv)
@@ -279,6 +314,8 @@ def main(argv: list[str] | None = None) -> int:
         seconds = [float(t) for t in a.at.split(",") if t]
         if a.command == "show":
             props, ids, code = show(path, a.episode, a.ids), a.ids, 0
+        elif a.command == "undo":
+            code, props, ids = undo(path, a.episode)
         else:
             code, props, ids = apply(path, a.episode, json.loads(sys.stdin.buffer.read().decode("utf-8-sig")), a.dry_run)
     except (EditError, OSError, ValueError) as error:

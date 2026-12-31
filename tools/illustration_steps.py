@@ -20,7 +20,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+from tools import machine
+
+CHROME = machine.load()["chrome"]
 LIB = """<script>
 let __cur = 0;
 const __s = (k) => { for (const c of document.querySelector("svg.stage").children) if (!c.dataset.step) c.dataset.step = __cur; __cur = k; };

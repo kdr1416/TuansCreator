@@ -13,12 +13,19 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from videocreator_harness import settings
+
 ROOT = Path(__file__).resolve().parents[2]
+# the family is called Bebas whatever the chosen font: frames of old episodes name it
+CAPTION_FONT = settings.caption_font()
 B = (ROOT / "brand").as_uri()
-CSS = f"""
+
+
+def _css(size: int) -> str:
+    return f"""
 @import url("{B}/components/edopi-tokens.css");
 @font-face {{ font-family: Mont; font-weight: 100 900; src: url("{B}/fonts/montserrat/Montserrat-wght.ttf"); }}
-@font-face {{ font-family: Bebas; src: url("{B}/fonts/bebas_neue/BebasNeuePro-Bold.otf"); }}
+@font-face {{ font-family: Bebas; font-weight: 100 900; src: url("{ROOT.as_uri()}/{CAPTION_FONT["file"]}"); }}
 @font-face {{ font-family: BVP; font-weight: 700; src: url("{B}/fonts/be-vietnam-pro/ttf/BeVietnamPro-Bold.ttf"); }}
 @font-face {{ font-family: BVP; font-weight: 500; src: url("{B}/fonts/be-vietnam-pro/ttf/BeVietnamPro-Medium.ttf"); }}
 * {{ box-sizing: border-box; margin: 0; }}
@@ -27,10 +34,10 @@ body.foot {{ background: #000 center/cover no-repeat; }}
 body.canvas {{ background-color: #F1F8F4; background-size: 108px 108px; background-position: -1px -1px;  /* = GridCanvas (rules/illustration) */
   background-image: linear-gradient(rgba(27,133,86,.10) 2px, transparent 2px), linear-gradient(90deg, rgba(27,133,86,.10) 2px, transparent 2px);
   box-shadow: inset 0 0 220px rgba(15,40,30,.16); }}
-.acc {{ position: absolute; z-index: 2; left: 40px; right: 40px; text-align: center; font: 900 92px/1.08 Mont; color: #1B8556;
+.acc {{ position: absolute; z-index: 2; left: 40px; right: 40px; text-align: center; font: 900 92px/1.08 Mont; color: var(--primary);
   text-transform: uppercase; -webkit-text-stroke: 16px #fff; paint-order: stroke fill; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }}
-.acc b {{ color: #D7261E; font-weight: 900; }}
-.cap {{ position: absolute; left: 60px; right: 60px; bottom: 300px; text-align: center; font: 86px/1.0 Bebas; color: #1B8556;
+.acc b {{ color: var(--focus); font-weight: 900; }}
+.cap {{ position: absolute; left: 60px; right: 60px; bottom: 300px; text-align: center; font: {CAPTION_FONT.get("weight", 400)} {size}px/1.0 Bebas; color: var(--primary);
   -webkit-text-stroke: 14px #fff; paint-order: stroke fill; filter: drop-shadow(0 3px 6px rgba(0,0,0,.3)); }}
 .tag {{ position: absolute; font: 700 30px BVP; color: #fff; background: rgba(15,59,43,.86); border-radius: 14px; padding: 8px 20px; }}
 .badge {{ position: absolute; bottom: 236px; left: 0; right: 0; text-align: center; font: 500 28px BVP; color: #6B7B72; }}
@@ -48,6 +55,9 @@ svg text {{ font-family: BVP; font-weight: 700; }}
 .hero .shine {{ background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.95) 47%, rgba(255,255,255,.95) 51%, transparent 60%);
   background-clip: text; -webkit-background-clip: text; color: transparent; }}
 """
+
+
+CSS = _css(settings.load()["caption"]["size"])  # pages that belong to no episode
 
 
 def step_note(text: str) -> str:
@@ -128,11 +138,13 @@ class Frames:
 
     def __init__(self, directory: Path):
         self.dir = Path(directory).resolve()
+        episode = next((p for p in (self.dir, *self.dir.parents) if (p / "episode.json").is_file()), None)
+        self.css = _css(settings.for_episode(episode)["caption"]["size"]) if episode else CSS
 
     def page(self, name: str, cls: str, inner: str, bg: str | None = None) -> None:
         style = f' style="background-image:url({bg})"' if bg else ""
         (self.dir / f"{name}.html").write_text(
-            f'<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>{CSS}</style></head>'
+            f'<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>{self.css}</style></head>'
             f'<body class="{cls}"{style}>{inner}<div class="pid">{name}</div></body></html>', encoding="utf-8")
 
     def br(self, name: str, title: tuple[str, int] | None, inner: str, cap: str, step: str) -> None:

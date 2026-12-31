@@ -3,7 +3,7 @@
 
     pip install faster-whisper
     python -B -m tools.transcribe --episode <id> --clip V1=source/media/approved-candidates/V1.mp4 [--clip ...]
-        [--model large-v3] [--language vi] [--device auto] [--compute-type auto]
+        [--model large-v3] [--language vi] [--device auto] [--compute-type auto]   (defaults: tools.machine)
 
 Writes episodes/<id>/source/transcript.json (clips are merged, re-running a clip replaces it)
 and transcript-review.txt (one line per segment with timecodes) for the human check.
@@ -19,6 +19,8 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable
 
+from tools import machine
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -31,18 +33,23 @@ def sha256(path: Path) -> str:
 
 
 def add_cuda_dlls() -> None:
-    """ctranslate2 looks for cublas64_12.dll on PATH; pip puts it in site-packages/nvidia/*/bin."""
+    """ctranslate2 looks for cublas64_12.dll on PATH; pip puts it in site-packages/nvidia/*/bin,
+    and torch built for CUDA carries its own copy in torch/lib."""
     if sys.platform != "win32":
         return
-    for folder in Path(sys.prefix).glob("Lib/site-packages/nvidia/*/bin"):
+    site = Path(sys.prefix) / "Lib/site-packages"
+    for folder in [*site.glob("nvidia/*/bin")] or [*site.glob("torch/lib")]:
         os.add_dll_directory(str(folder))
         os.environ["PATH"] = str(folder) + os.pathsep + os.environ.get("PATH", "")
 
 
-def load_whisper(model: str = "large-v3", device: str = "auto", compute_type: str = "auto") -> Any:
+def load_whisper(model: str | None = None, device: str | None = None, compute_type: str | None = None) -> Any:
+    """None = this computer's setting (tools.machine)."""
+    here = machine.load()
     add_cuda_dlls()
     from faster_whisper import WhisperModel
-    return WhisperModel(model, device=device, compute_type=compute_type)
+    return WhisperModel(model or here["whisper_model"], device=device or here["device"],
+                        compute_type=compute_type or here["compute_type"])
 
 
 def words_from_segments(segments: Iterable[Any]) -> tuple[list[dict], list[dict]]:
@@ -73,10 +80,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--episode", required=True)
     parser.add_argument("--clip", action="append", required=True, metavar="ID=PATH",
                         help="Asset ID and media path relative to the episode folder")
-    parser.add_argument("--model", default="large-v3")
+    parser.add_argument("--model", default=machine.load()["whisper_model"])
     parser.add_argument("--language", default="vi")
-    parser.add_argument("--device", default="auto")
-    parser.add_argument("--compute-type", default="auto")
+    parser.add_argument("--device", default=None)
+    parser.add_argument("--compute-type", default=None)
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")

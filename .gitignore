@@ -109,6 +109,7 @@ __pycache__/
 /tools/*
 !/tools/*.py
 !/tools/*.mjs
+!/tools/README.md
 # Owner 2026-12-31: GenBridge stays on this machine only, not on GitHub.
 /tools/genbridge.py
 /tests/test_genbridge.py
@@ -144,8 +145,19 @@ __pycache__/
 !/package.json
 !/package-lock.json
 !/brand/spelling.json
+!/brand/settings.json
+!/brand/fonts/
+/brand/fonts/*
+!/brand/fonts/fonts.json
 !/tests/fixtures/
 /tests/fixtures/*
 !/tests/fixtures/check_seek/
 !/tests/fixtures/lint_scene/
+!/tests/fixtures/repo/
 !/tests/fixtures/lint_scene/*/node_modules/
+
+# Owner 2026-12-31: the settings page (desk) and the staff package (staff). No episode data in either.
+!/desk/
+!/staff/
+/staff/dist/
+/desk/**/previews/*

@@ -1,6 +1,10 @@
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
-from tools.master_edit import next_volume, sfx_graph
+from tools.master_edit import build_voice, next_volume, sfx_graph
 
 
 class SfxGraphTest(unittest.TestCase):
@@ -21,6 +25,24 @@ class SfxGraphTest(unittest.TestCase):
         srcs, graph, _ = sfx_graph({"fps": 30, "durationInFrames": 30, "sfx": []})
         self.assertEqual(srcs, [])
         self.assertTrue(graph.startswith("[0:a]amix=inputs=1"))
+
+
+class VoiceStemTest(unittest.TestCase):
+    def test_second_render_in_a_folder_with_vietnamese_marks(self) -> None:
+        # Remotion ends an audio render with this copy; Node 24 cannot copy onto an existing file when the path has marks
+        run = subprocess.run
+
+        def remotion(args, **_):
+            return run(["node", "-e", "require('fs').cpSync(process.argv[1], process.argv[2])", str(new), args[5]])
+
+        with tempfile.TemporaryDirectory(prefix="Nhân viên ") as tmp:
+            build = Path(tmp)
+            new, out = build / "new.wav", build / "draft-voice.wav"
+            new.write_text("new")
+            out.write_text("old")
+            with mock.patch("tools.master_edit.subprocess.run", remotion):
+                build_voice({}, build, out)
+            self.assertEqual(out.read_text(), "new")
 
 
 class VolumeSearchTest(unittest.TestCase):

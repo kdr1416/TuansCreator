@@ -22,6 +22,8 @@ from pathlib import Path
 import numpy as np
 
 from tools.lint_media import AUDIO, DEFAULTS, JUMP, lufs
+from videocreator_harness import settings
+from videocreator_harness.profile import load_profile_rules, load_style_rules, merge_levels, read_style
 
 ROOT = Path(__file__).resolve().parents[1]
 W, H, PAD = 108, 192, 4
@@ -112,6 +114,18 @@ def clock(frame: int, fps: int) -> str:
     return f"{int(frame / fps // 60)}:{frame / fps % 60:05.2f}"
 
 
+def voice_rules(episode: Path) -> tuple[float, str, list[tuple[str, str]]]:
+    """(LU allowed between narrator and footage voice, level of VOICE_LEVEL, blockers) for this episode's style."""
+    rules, _ = load_profile_rules(ROOT, "footage-edit")
+    style, _ = read_style(episode / "episode.json")
+    style_rules = load_style_rules(ROOT, style, "footage-edit")[0] if style else {}
+    try:
+        cfg = settings.lint_thresholds(ROOT, style, "footage-edit")
+    except ValueError as error:
+        return DEFAULTS["voice_level_max_lu"], "warn", [("PROFILE_RULES_INVALID", str(error))]
+    return {**DEFAULTS, **cfg}["voice_level_max_lu"], merge_levels(rules, style_rules).get("VOICE_LEVEL", "warn"), []
+
+
 def check(episode: Path, props: dict, video_path: Path) -> dict:
     fps, total = props["fps"], props["durationInFrames"]
     blockers, warnings = [], []
@@ -148,8 +162,10 @@ def check(episode: Path, props: dict, video_path: Path) -> dict:
     voices = [[(video_path, s["startFrame"] / fps, (s["startFrame"] + s["durationFrames"]) / fps) for s in props["segments"] if bool(s.get("voice")) is v]
               for v in (True, False)]
     levels = [lufs(v) for v in voices]
-    if None not in levels and abs(levels[0] - levels[1]) > DEFAULTS["voice_level_max_lu"]:
-        warnings.append(("VOICE_LEVEL", f"narrator {levels[0]:.1f} LUFS, footage voice {levels[1]:.1f} LUFS"))
+    limit, how, issues = voice_rules(episode)
+    blockers += issues
+    if None not in levels and abs(levels[0] - levels[1]) > limit and how != "off":
+        (blockers if how == "block" else warnings).append(("VOICE_LEVEL", f"narrator {levels[0]:.1f} LUFS, footage voice {levels[1]:.1f} LUFS"))
     return {"video": str(video_path), "frames": len(video), "blockers": blockers, "warnings": warnings, "compared": results,
             "not_compared": skipped, "changes": changes, "voice_lufs": levels}
 

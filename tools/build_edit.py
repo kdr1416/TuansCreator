@@ -17,15 +17,16 @@ from pathlib import Path
 from typing import Any
 
 from tools.lint_edit import lint_edit
-from tools.plan_edit import (CAPTION_FILLERS, MEANING_MOTION, PATIENT, PHRASE_TAIL_SEC, _norm, align_cards, resolve_sfx,  # noqa: F401  (re-exported)
+from tools.plan_edit import (CAPTION_FILLERS, CAPTION_FONT, MEANING_MOTION, PATIENT, PHRASE_TAIL_SEC, _norm, align_cards, resolve_sfx,  # noqa: F401  (re-exported)
                              plan, split_cards, split_words)
+from videocreator_harness import settings
 from videocreator_harness.profile import load_style_rules, read_style
 
 ROOT = Path(__file__).resolve().parents[1]
 VIDEO = (".mp4", ".mov", ".webm", ".m4v")
 AUDIO = (".mp3", ".wav", ".m4a", ".aac")
 IMAGE = (".webp", ".png", ".jpg", ".jpeg", ".svg")
-CAPTION_MAX_CHARS = 56   # ~2 lines of the Kit caption bar (44px Barlow Bold, 864px)
+ENGINE_ACCENT_TOP = 260  # Overlays.tsx ACCENT_TOP
 CAPTION_MIN_CHARS = 18   # do not close a caption on punctuation before this
 CAPTION_PAUSE_SEC = 0.35
 # captionStyle.phrase (Owner 07/12/2026: captions follow the speech): short cards that
@@ -49,7 +50,7 @@ def find_media(episode: Path, asset_id: str, overrides: dict, kinds: tuple[str, 
     raise FileNotFoundError(f"no media for {asset_id} in {folder.relative_to(ROOT)} ({', '.join(kinds)})")
 
 
-def chunk_captions(words: list[dict], max_chars: int = CAPTION_MAX_CHARS,
+def chunk_captions(words: list[dict], max_chars: int,
                    pause_sec: float = CAPTION_PAUSE_SEC) -> list[list[dict]]:
     """Group words into caption cards: break on long pauses, length, or sentence punctuation."""
     chunks, current = [], []
@@ -85,7 +86,6 @@ FRAME_FX = ("mono", "invert", "alert", "speedlines", "punchzoom", "shake", "glit
 STYLE_MOTION = ("sparkle", "burst", "spam", "drop", "reveal", "stamp", "snap", "highlight", "countup", *MEANING_MOTION)
 PUNCHY_LINE = ("pop", "drop", "reveal", "stamp", "snap")  # Punchy.tsx PunchyLine: hotAt / split apply to these
 MARKS = ("x", "check", "warn", "implant")
-SPEEDLINES_SEC = (2.0, 5.0)  # Owner 03/12/2026: speed lines run with the accent text, 2–5s
 BROLL_FADE_FRAMES = 7  # = BROLL_FADE in Overlays.tsx
 ENTER_SETTLE_FRAMES = 24  # iris/push/pop spring settles in ~24 frames; a dissolved-in step must wait for it
 
@@ -123,6 +123,9 @@ def frame_size(episode: Path) -> tuple[int, int]:
 
 def build_props(episode_id: str) -> dict[str, Any]:
     episode = ROOT / "episodes" / episode_id
+    numbers = settings.for_episode(episode)
+    accent_top = numbers["accent"]["top"]
+    lines_min, lines_max = map(float, numbers["effects"]["speedlines_sec"])  # Owner 03/12/2026: with the accent text, 2–5s
     edit = json.loads((episode / "edit.json").read_text(encoding="utf-8-sig"))
     transcript = json.loads((episode / edit["transcript"]).read_text(encoding="utf-8-sig"))
     fps = int(edit.get("fps", 30))
@@ -138,8 +141,8 @@ def build_props(episode_id: str) -> dict[str, Any]:
         media[public] = rel
         return public
 
-    cap_style = edit.get("captionStyle") or {}
-    planned = plan(edit, transcript, fps)  # accents with `say` timed on the speech; phrase cards around them
+    cap_style = settings.caption_style(edit, numbers)
+    planned = plan(edit, transcript, fps, numbers)  # accents with `say` timed on the speech; phrase cards around them
     if bad := [d for c, d in planned["issues"] if c in ("SAY_NOT_SPOKEN", "CAPTION_MISMATCH")]:
         raise ValueError(bad[0])
     segments, captions, starts = [], [], {}
@@ -186,7 +189,7 @@ def build_props(episode_id: str) -> dict[str, Any]:
             texts, patient = split_cards(seg["captions"])
             cards = align_cards(texts, words, seg["id"])
         else:
-            chunks = chunk_captions(words, PHRASE_MAX_CHARS, PHRASE_PAUSE_SEC) if phrase else chunk_captions(words)
+            chunks = chunk_captions(words, PHRASE_MAX_CHARS, PHRASE_PAUSE_SEC) if phrase else chunk_captions(words, numbers["caption"]["max_chars"])
             cards = [(" ".join(w["word"].strip() for w in c), None, c[0], c[-1]) for c in chunks]
             patient = [False] * len(cards)
         at = lambda t: frame(t_out + t - t_in)  # noqa: E731  source second -> timeline frame
@@ -266,6 +269,8 @@ def build_props(episode_id: str) -> dict[str, Any]:
             if not (ov["type"] == "text" or (ov["type"] == "fx" and ov.get("fx") == "stars")) or not 120 <= float(ov["top"]) <= 1100:
                 raise ValueError(f"{ov['id']}: 'top' needs a text accent (or stars fx) and 120–1100 px")
             item["top"] = int(ov["top"])
+        elif ov["type"] == "text" and accent_top != ENGINE_ACCENT_TOP:
+            item["top"] = int(accent_top)
         if ov.get("size") is not None:  # punchy accent: main line size in px (default 92), e.g. a one-word hook
             if ov["type"] != "text" or ov.get("motion", "pop") not in (*PUNCHY_LINE, *MEANING_MOTION, "highlight") or not 60 <= float(ov["size"]) <= 160:
                 raise ValueError(f"{ov['id']}: 'size' needs a pop/drop/reveal/stamp/snap/highlight or meaning text accent and 60–160 px")
@@ -283,8 +288,8 @@ def build_props(episode_id: str) -> dict[str, Any]:
         if ov["type"] == "fx":  # frame effect window (Punchy.tsx)
             item["fx"] = _fx(ov.get("fx", ""), _enabled((), FRAME_FX, effects), ov["id"])
             length = float(ov["end"]) - float(ov["start"])
-            if item["fx"] == "speedlines" and not SPEEDLINES_SEC[0] - 1e-6 <= length <= SPEEDLINES_SEC[1] + 1e-6:
-                raise ValueError(f"{ov['id']}: speedlines run {SPEEDLINES_SEC[0]:g}–{SPEEDLINES_SEC[1]:g}s with the accent text")
+            if item["fx"] == "speedlines" and not lines_min - 1e-6 <= length <= lines_max + 1e-6:
+                raise ValueError(f"{ov['id']}: speedlines run {lines_min:g}–{lines_max:g}s with the accent text")
             if ov.get("box") is not None:  # spotlight: the part kept sharp and lit (FootFx.tsx)
                 if item["fx"] != "spotlight" or len(ov["box"]) != 4 or not all(0 <= float(v) <= 100 for v in ov["box"]):
                     raise ValueError(f"{ov['id']}: 'box' on an fx needs spotlight and [x, y, w, h] in %")
@@ -396,6 +401,8 @@ def build_props(episode_id: str) -> dict[str, Any]:
         props["sfx"] = sfx
     if cap_style:  # opt-in caption tweaks (Episode.tsx)
         props["captionStyle"] = cap_style
+    if CAPTION_FONT["id"] != "bebas":  # Episode.tsx has Bebas built in
+        props["captionFont"] = {key: CAPTION_FONT[key] for key in ("family", "file", "weight", "wide") if key in CAPTION_FONT}
     if style:
         props["style"] = style
     if edit.get("aroll") == "audio":  # voice only from the cuts; picture = grid canvas + overlays (ARoll.tsx)

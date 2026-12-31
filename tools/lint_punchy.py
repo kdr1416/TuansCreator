@@ -5,10 +5,12 @@ Called by lint_edit after the base overlay checks. Times are video seconds.
 
 from typing import Any, Callable
 
+from videocreator_harness import settings
+
 FX_TYPES = ("mono", "invert", "alert", "speedlines", "punchzoom", "shake", "glitch", "shockwave", "warmglow", "sunrays", "heartbeat", "shine", "softring", "hearts", "stars", "chroma", "cinebars", "dolly", "ghost", "focuspull", "spotlight", "lightleak")
 CAMERA = ("punchzoom", "shake", "heartbeat", "dolly", "ghost", "focuspull", "spotlight")  # move the A-roll: one at a time (OVERLAY_RANGE keeps it inside its segment)
 ONCE = ("mono", "invert", "spam")  # Owner 03/12/2026: mono/invert 0–1 per video; spam ≤ 1 per episode
-MAX_LEN = {"mono": 3.5, "spam": 1.5}
+MAX_LEN = {"spam": 1.5}  # mono: effects.mono_max_sec of the episode
 FLASH_WINDOW = (-4 / 30, 8 / 30)  # cut flash covers ~4 frames before and 8 after the cut
 FLICKER_MAX = 3  # anti-flash: ≤ 3 flickers in any 1s (flash + invert + red alert)
 INVERT_BLINK = 0.2  # second invert blink starts 6 frames after the first
@@ -42,9 +44,12 @@ def check_style_effects(
     warn: Callable[[str, str], None],
     broll_gap: float = 1.5,
     locked: frozenset[str] = frozenset(),
+    mono_max: float | None = None,
 ) -> None:
     """items: (start, end, where, overlay) for every overlay that passed the base checks.
-    Owner 03/12/2026: frame effects and burst/spam stay off B-roll and keep ``broll_gap`` seconds from it."""
+    Owner 03/12/2026: frame effects and burst/spam stay off B-roll and keep ``broll_gap`` seconds from it.
+    mono_max: the episode's longest black-and-white stretch (default: the shared one)."""
+    longest = {**MAX_LEN, "mono": settings.load()["effects"]["mono_max_sec"] if mono_max is None else mono_max}
     brolls = [(a, b, w) for a, b, w, ov in items if ov.get("type") == "broll"]
     counts: dict[str, list[str]] = {}
     windows: list[tuple[float, float, str, str]] = []  # mono/invert/alert spans
@@ -64,8 +69,8 @@ def check_style_effects(
         if ov.get("mark") is not None and (ov.get("type") != "text" or ov["mark"] not in ("x", "check", "warn", "implant")):
             block("EDIT_SCHEMA", f"{where}: 'mark' (x | check | warn | implant) only goes on a text accent.")
         name = ov.get("fx") if ov.get("type") == "fx" else ov.get("motion")
-        if name in MAX_LEN and end - start > MAX_LEN[name] + 1e-6:
-            warn("FX_LENGTH", f"{where}: {name} runs {end - start:.1f}s (> {MAX_LEN[name]}s).")
+        if name in longest and end - start > longest[name] + 1e-6:
+            warn("FX_LENGTH", f"{where}: {name} runs {end - start:.1f}s (> {longest[name]}s).")
         if ov.get("type") == "fx" or name in OFF_BROLL:
             for b0, b1, bw in brolls:
                 if start < b1 - 1e-6 and b0 < end - 1e-6:

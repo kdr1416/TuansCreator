@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import filecmp
+import os
 import re
 import shutil
 import subprocess
@@ -20,11 +21,11 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from tools import build_edit, check_render, clean_episode, master_edit
+from tools import build_edit, check_render, clean_episode, machine, master_edit
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "engines" / "remotion"
-CHUNK, LANES, SPARE_GB = 250, 3, 3.0  # more chunks than lanes: a slow one does not run alone at the end
+CHUNK, SPARE_GB = 250, 3.0  # more chunks than lanes: a slow one does not run alone at the end
 CACHE = 1_000_000_000  # frame cache per lane; the default takes half of the free RAM, for each lane
 
 
@@ -108,6 +109,12 @@ def keep_old(out: Path, history: Path) -> None:
         shutil.move(out, history / f"{out.stem}-{stamp}{out.suffix}")
 
 
+def keep_stale(edit: Path, out: Path, began: float) -> None:
+    """An edit saved while the render ran is not in the video: the video keeps the time the render began."""
+    if edit.stat().st_mtime > began:
+        os.utime(out, (began, began))
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--episode", required=True)
@@ -121,11 +128,11 @@ def main(argv: list[str] | None = None) -> int:
     episode = ROOT / "episodes" / a.episode
     build, work, out = episode / "build", episode / "build" / "render", episode / a.out
     log = build / "log" / "render.log"
+    began = time.time()
     if code := build_edit.main(["--episode", a.episode]):
         return code
     props_path = build / "props.json"
     props = check_render.load(props_path)
-    began = time.time()
     try:
         shutil.rmtree(work, ignore_errors=True)
         need_space(episode, props["media"], shutil.disk_usage(episode).free)
@@ -136,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
         spans = split_frames(props["durationInFrames"])
         parts = [work / f"c{i:02d}.mp4" for i in range(len(spans))]
         print(f"rendering {props['durationInFrames']} frames in {len(spans)} chunks", flush=True)
-        with ThreadPoolExecutor(LANES) as pool:
+        with ThreadPoolExecutor(int(machine.load()["lanes"])) as pool:
             jobs = [pool.submit(render_chunk, bundle, props_path, part, span, 3611 + 11 * i, log.with_name(f"render-c{i:02d}.log"))
                     for i, (part, span) in enumerate(zip(parts, spans))]
             for job in jobs:
@@ -155,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
         if code := master_edit.main(["--episode", a.episode, "--video", str(silent), "--out", str(out), "--bundle", str(bundle),
                                      "--sfx-trim", str(a.sfx_trim), *extra]):
             raise RenderError(f"master_edit exit {code}")
+        keep_stale(episode / "edit.json", out, began)
     except (RenderError, OSError, subprocess.CalledProcessError) as error:
         print(f"RENDER STOPPED: {error}")
         return 1
